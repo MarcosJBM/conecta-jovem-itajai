@@ -26,7 +26,6 @@ type ApplicationsPage = {
     status: Status;
     statusHistory: Change[];
   }[];
-  notifications: (Change & { jobTitle: string })[];
 };
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -75,25 +74,6 @@ export function YouthApplications({ expired }: { expired: () => void }) {
         </Alert>
       ) : result ? (
         <>
-          <Card className="gap-3 p-5">
-            <h2 className="text-lg font-semibold">Notificações recentes</h2>
-            {result.notifications.length ? (
-              <ul className="space-y-3">
-                {result.notifications.map((event) => (
-                  <li key={event.id} className="min-w-0 break-words">
-                    <p>
-                      {event.jobTitle} · {statusLabels[event.newStatus]}
-                    </p>
-                    <span className="text-sm text-muted-foreground">
-                      <EventTime value={event.changedAt} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Nenhuma atualização de status até o momento.</p>
-            )}
-          </Card>
           {result.page !== page ? (
             <p role="status">Carregando candidaturas…</p>
           ) : (

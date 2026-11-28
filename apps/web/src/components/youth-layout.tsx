@@ -1,3 +1,4 @@
+import { NotificationBell } from './notification-bell';
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
 import { Link, NavLink, Outlet } from 'react-router';
@@ -22,11 +23,13 @@ export function YouthLayout({
   logout,
   loggingOut,
   notice,
+  expired,
 }: {
   email: string;
   logout: () => void;
   loggingOut: boolean;
   notice: ReactNode;
+  expired: () => void;
 }) {
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
@@ -135,6 +138,9 @@ export function YouthLayout({
         tabIndex={-1}
         className="mx-auto w-full min-w-0 max-w-5xl px-5 py-6 md:px-8 md:py-10"
       >
+        <div className="mb-4 flex justify-end">
+          <NotificationBell expired={expired} />
+        </div>
         {notice}
         <Outlet />
       </main>
