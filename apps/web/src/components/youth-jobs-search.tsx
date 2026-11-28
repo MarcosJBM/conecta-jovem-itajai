@@ -1,3 +1,4 @@
+import { YouthJobApplication } from './youth-job-application';
 import {
   Link,
   useLocation,
@@ -44,7 +45,7 @@ function searchQuery(page: number, filters: Filters) {
   return params;
 }
 type SearchResult = {
-  items: PublicJobSummary[];
+  items: (PublicJobSummary & { applied: boolean })[];
   options: Omit<JobOptions, 'today'>;
   total: number;
   totalPages: number;
@@ -71,6 +72,8 @@ export function YouthJobsSearch({ expired }: { expired: () => void }) {
     formState: { errors },
   } = useForm<Filters>({ defaultValues: filters });
   const [result, setResult] = useState<SearchResult | null>(null);
+  const [submitted, setSubmitted] = useState<string[]>([]);
+  const markSubmitted = (id: string) => setSubmitted((items) => [...items, id]);
   const detailsTrigger = useRef<HTMLAnchorElement>(null);
   const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
   const [retry, setRetry] = useState(0);
@@ -144,6 +147,8 @@ export function YouthJobsSearch({ expired }: { expired: () => void }) {
         <YouthJobDetails
           key={selectedJob}
           id={selectedJob}
+          applied={submitted.includes(selectedJob)}
+          completed={() => markSubmitted(selectedJob)}
           labels={labels}
           expired={expired}
           back={() => {
@@ -230,7 +235,10 @@ export function YouthJobsSearch({ expired }: { expired: () => void }) {
                 : `${result.total} vagas encontradas`}
             </p>
             {result.items.map((job) => (
-              <Card key={job.id} className="min-w-0 space-y-2 p-5 wrap-anywhere">
+              <Card
+                key={job.id}
+                className="min-w-0 space-y-2 p-5 wrap-anywhere"
+              >
                 <h3 className="text-lg font-semibold">{job.title}</h3>
                 <p>
                   {job.companyName} · {job.city}/{job.state}
@@ -262,6 +270,13 @@ export function YouthJobsSearch({ expired }: { expired: () => void }) {
                     Ver detalhes
                   </Link>
                 </Button>
+                <YouthJobApplication
+                  compact
+                  id={job.id}
+                  applied={job.applied || submitted.includes(job.id)}
+                  expired={expired}
+                  completed={() => markSubmitted(job.id)}
+                />
               </Card>
             ))}
             {(result.totalPages > 1 || page > 1) && (
