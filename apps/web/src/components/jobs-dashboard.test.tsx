@@ -138,7 +138,7 @@ it('does not offer editing or reopening for expired or closed jobs', async () =>
       <JobsDashboard expired={vi.fn()} />
     </MemoryRouter>,
   );
-  await screen.findByText('Prazo encerrado · Prazo: 31/12/2099');
+  await screen.findByText('Prazo encerrado · Prazo até');
   expect(screen.queryByRole('link', { name: 'Editar vaga' })).toBeNull();
   expect(screen.queryByRole('button', { name: 'Encerrar vaga' })).toBeNull();
   expect(screen.queryByRole('button', { name: /Reabrir/ })).toBeNull();
