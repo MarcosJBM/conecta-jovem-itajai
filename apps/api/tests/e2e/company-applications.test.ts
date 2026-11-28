@@ -187,20 +187,26 @@ test.each(['APPROVED', 'REJECTED'] as const)(
   },
 );
 
-test('youth sees only their own applications and notifications after a company changes status', async () => {
-  const { app, youth, owner, detail, receipt } = await setup();
+test('youth sees only their own history and can read only their final decision notifications', async () => {
+  const { app, youth, owner, detail, receipt, prisma } = await setup();
   const path = '/applications/me';
+  const notifications = `${path}/notifications`;
   expect((await request(app).get(path)).status).toBe(401);
   expect((await owner.get(path)).status).toBe(403);
-  expect((await youth.get(path)).body).toMatchObject({
-    items: [{ id: receipt.id, status: 'RECEIVED', statusHistory: [] }],
-    notifications: [],
+  expect((await owner.get(notifications)).status).toBe(403);
+  expect((await youth.get(path)).body.items).toMatchObject([
+    { id: receipt.id, status: 'RECEIVED', statusHistory: [] },
+  ]);
+  const update = (status: string) =>
+    owner
+      .patch(`${detail}/status`)
+      .set('X-Requested-With', 'Conecta')
+      .send({ status });
+  expect((await update('IN_REVIEW')).status).toBe(200);
+  expect((await youth.get(notifications)).body).toMatchObject({
+    items: [],
+    unread: 0,
   });
-  const update = await owner
-    .patch(`${detail}/status`)
-    .set('X-Requested-With', 'Conecta')
-    .send({ status: 'IN_REVIEW' });
-  expect(update.status).toBe(200);
   const result = await youth.get(path);
   expect(result.status).toBe(200);
   expect(result.body.items[0]).not.toHaveProperty('resumeSnapshot');
@@ -215,23 +221,41 @@ test('youth sees only their own applications and notifications after a company c
         statusHistory: [{ previousStatus: 'RECEIVED', newStatus: 'IN_REVIEW' }],
       },
     ],
-    notifications: [
-      {
-        jobTitle: 'Aprendiz',
-        previousStatus: 'RECEIVED',
-        newStatus: 'IN_REVIEW',
-      },
-    ],
   });
-  const anotherPage = await youth.get(path).query({ page: 2, pageSize: 1 });
-  expect(anotherPage.body).toMatchObject({
-    items: [],
-    notifications: result.body.notifications,
+  expect((await update('APPROVED')).status).toBe(200);
+  const feed = await youth.get(notifications);
+  expect(feed.body).toMatchObject({
+    unread: 1,
+    items: [{ jobTitle: 'Aprendiz', newStatus: 'APPROVED', readAt: null }],
   });
+  const { id } = feed.body.items[0];
   const other = await session(app, await account('YOUTH', 2));
-  expect((await other.get(path)).body).toMatchObject({
+  expect((await other.get(path)).body).toMatchObject({ items: [], total: 0 });
+  expect((await other.get(notifications)).body).toMatchObject({
     items: [],
-    notifications: [],
-    total: 0,
+    unread: 0,
   });
+  expect(
+    (
+      await other
+        .patch(notifications)
+        .set('X-Requested-With', 'Conecta')
+        .send({ id })
+    ).status,
+  ).toBe(204);
+  expect((await youth.get(notifications)).body.unread).toBe(1);
+  expect((await youth.patch(notifications).send({ id })).status).toBe(403);
+  const mark = (body: object) =>
+    youth.patch(notifications).set('X-Requested-With', 'Conecta').send(body);
+  expect((await mark({ id })).status).toBe(204);
+  expect((await youth.get(notifications)).body).toMatchObject({
+    unread: 0,
+    items: [{ id, readAt: expect.any(String) }],
+  });
+  await prisma.jobApplicationStatusChange.update({
+    where: { id },
+    data: { readAt: null },
+  });
+  expect((await mark({})).status).toBe(204);
+  expect((await youth.get(notifications)).body.unread).toBe(0);
 });

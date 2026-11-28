@@ -9,6 +9,9 @@ vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   api: vi.fn(),
 }));
+vi.mock('./components/notification-bell', () => ({
+  NotificationBell: () => null,
+}));
 vi.mock('./components/resume-dashboard', () => ({
   ResumeDashboard: () => <h1>Meu currículo</h1>,
 }));
@@ -143,7 +146,7 @@ it('restores the URL, page and filters on browser Back from details', async () =
   );
 });
 
-it('opens the youth applications with a notification and the status history', async () => {
+it('opens the youth applications with the status history', async () => {
   const user = userEvent.setup();
   const event = {
     id: 'event-id',
@@ -168,7 +171,6 @@ it('opens the youth applications with a notification and the status history', as
           statusHistory: [event],
         },
       ],
-      notifications: [{ ...event, jobTitle: 'Aprendiz' }],
     });
   render(
     <MemoryRouter initialEntries={['/perfil']}>
@@ -178,7 +180,7 @@ it('opens the youth applications with a notification and the status history', as
   await user.click(
     await screen.findByRole('link', { name: 'Minhas candidaturas' }),
   );
-  expect(await screen.findByText('Aprendiz · Em análise')).toBeTruthy();
+  expect(await screen.findByText('Em análise')).toBeTruthy();
   expect(screen.getByText('Empresa local')).toBeTruthy();
   const summary = screen.getByText('Histórico de status');
   await user.click(summary);
