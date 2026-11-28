@@ -215,11 +215,9 @@ it('opens the company profile and keeps vacancy management on its own page', asy
   ).toBeTruthy();
   expect(screen.getByText('Empresa local')).toBeTruthy();
   expect(screen.queryByText('Cadastro aprovado')).toBeNull();
-  expect(screen.queryByRole('button', { name: 'Criar vaga' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Criar vaga' })).toBeNull();
   await user.click(screen.getByRole('link', { name: 'Minhas vagas' }));
-  expect(
-    await screen.findByRole('button', { name: 'Criar vaga' }),
-  ).toBeTruthy();
+  expect(await screen.findByRole('link', { name: 'Criar vaga' })).toBeTruthy();
   expect(
     screen.queryByRole('heading', { name: 'Perfil da empresa' }),
   ).toBeNull();
@@ -250,7 +248,7 @@ it('keeps validation status visible for a pending company and gates vacancy mana
   expect(
     await screen.findByRole('heading', { name: 'Aguardando validação' }),
   ).toBeTruthy();
-  expect(screen.queryByRole('button', { name: 'Criar vaga' })).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Criar vaga' })).toBeNull();
   expect(
     vi
       .mocked(api)

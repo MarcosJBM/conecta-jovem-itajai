@@ -145,6 +145,7 @@ function App() {
               >
                 <Route path=":jobId" element={null} />
                 <Route path=":jobId/editar" element={null} />
+                <Route path="nova" element={null} />
               </Route>
             </>
           )}

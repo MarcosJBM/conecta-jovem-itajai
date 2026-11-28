@@ -35,16 +35,17 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     Job,
     'id' | 'title'
   > | null>(null);
-  const [creating, setCreating] = useState(false);
+  const creating = Boolean(useMatch('/minhas-vagas/nova'));
   const navigate = useNavigate();
   const editId = useMatch('/minhas-vagas/:jobId/editar')?.params.jobId;
   const viewId = useMatch('/minhas-vagas/:jobId')?.params.jobId;
   const panel = useMemo<Panel | null>(() => {
+    if (creating) return { mode: 'new' };
     if (editId) return { mode: 'edit', id: editId };
     if (viewId) return { mode: 'view', id: viewId };
-    return creating ? { mode: 'new' } : null;
+    return null;
   }, [creating, editId, viewId]);
-  const onJobPage = Boolean(editId || viewId);
+  const onJobPage = panel !== null;
   const [detail, setDetail] = useState<Job | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -127,9 +128,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
       setNotice(
         panel.mode === 'new' ? 'Vaga criada e publicada.' : 'Vaga atualizada.',
       );
-      setCreating(false);
-      if (panel.mode === 'edit')
-        void navigate('/minhas-vagas', { replace: true });
+      void navigate('/minhas-vagas', { replace: true });
       setPage(1);
       setVersion((v) => v + 1);
     } catch (error) {
@@ -174,15 +173,16 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
         <>
           <h2 className="text-2xl font-bold">Minhas vagas</h2>
           <Card className="flex-row flex-wrap gap-2 p-5">
-            <Button
-              disabled={!options || isSubmitting}
-              onClick={() => {
-                clearErrors();
-                setNotice('');
-                setCreating(true);
-              }}
-            >
-              Criar vaga
+            <Button asChild>
+              <Link
+                to="/minhas-vagas/nova"
+                onClick={() => {
+                  clearErrors();
+                  setNotice('');
+                }}
+              >
+                Criar vaga
+              </Link>
             </Button>
             <Button
               variant="outline"
@@ -241,7 +241,6 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                       to={`/minhas-vagas/${job.id}`}
                       onClick={() => {
                         clearErrors();
-                        setCreating(false);
                       }}
                     >
                       Ver detalhes
@@ -262,7 +261,6 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                           to={`/minhas-vagas/${job.id}/editar`}
                           onClick={() => {
                             clearErrors();
-                            setCreating(false);
                           }}
                         >
                           Editar vaga
@@ -274,7 +272,6 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                         completed={() => {
                           clearErrors();
                           setNotice('Vaga encerrada.');
-                          setCreating(false);
                           setVersion((v) => v + 1);
                         }}
                       />
@@ -303,21 +300,11 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                   ? 'Editar vaga'
                   : 'Detalhes da vaga'}
             </h3>
-            {onJobPage ? (
-              <Button asChild variant="outline">
-                <Link to="/minhas-vagas" onClick={() => clearErrors()}>
-                  Voltar às vagas
-                </Link>
-              </Button>
-            ) : (
-              <Button
-                variant="outline"
-                disabled={isSubmitting}
-                onClick={() => setCreating(false)}
-              >
-                Fechar
-              </Button>
-            )}
+            <Button asChild variant="outline">
+              <Link to="/minhas-vagas" onClick={() => clearErrors()}>
+                Voltar às vagas
+              </Link>
+            </Button>
           </div>
           {!options || (panel.mode !== 'new' && !detail) ? (
             !errors.root?.server && <p role="status">Carregando detalhes…</p>

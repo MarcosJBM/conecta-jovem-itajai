@@ -52,8 +52,11 @@ it('creates and publishes directly from a single form without a draft step', asy
       <JobsDashboard expired={vi.fn()} />
     </MemoryRouter>,
   );
-  const create = await screen.findByRole('button', { name: 'Criar vaga' });
+  const create = await screen.findByRole('link', { name: 'Criar vaga' });
+  expect(create.getAttribute('href')).toBe('/minhas-vagas/nova');
   await user.click(create);
+  expect(screen.getByRole('heading', { name: 'Nova vaga' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Minhas vagas' })).toBeNull();
   await user.type(await screen.findByLabelText('Título da vaga'), values.title);
   await user.type(
     screen.getByLabelText('Descrição da vaga'),
@@ -84,6 +87,9 @@ it('creates and publishes directly from a single form without a draft step', asy
   await screen.findByText('Vaga criada e publicada.');
   expect(api).toHaveBeenCalledWith('/companies/me/jobs', 'POST', values);
   expect(await screen.findByText('Aprendiz')).toBeTruthy();
+  expect(screen.getByRole('heading', { name: 'Minhas vagas' })).toBeTruthy();
+  expect(screen.queryByRole('heading', { name: 'Nova vaga' })).toBeNull();
+  expect(api).toHaveBeenLastCalledWith('/companies/me/jobs/options');
 });
 it('preserves values when editing fails and can close an open job', async () => {
   const user = userEvent.setup();
