@@ -15,31 +15,28 @@ afterEach(() => {
 
 it('updates the unread badge for individual and bulk reads', async () => {
   const user = userEvent.setup();
-  const items = [
+  let items = [
     {
       id: '1',
       jobTitle: 'Vaga A',
       newStatus: 'APPROVED',
       changedAt: '2026-11-28T12:00:00Z',
-      readAt: null as string | null,
     },
     {
       id: '2',
       jobTitle: 'Vaga B',
       newStatus: 'REJECTED',
       changedAt: '2026-11-28T12:00:00Z',
-      readAt: null as string | null,
     },
   ];
   vi.mocked(api).mockImplementation(async (_path, method, body) => {
     if (method === 'PATCH') {
       const id = (body as { id?: string }).id;
-      for (const item of items)
-        if (!id || item.id === id) item.readAt = '2026-11-28T12:00:00Z';
+      items = id ? items.filter((item) => item.id !== id) : [];
       return {};
     }
     return {
-      unread: items.filter((item) => !item.readAt).length,
+      unread: items.length,
       items: structuredClone(items),
       totalPages: 1,
     };
@@ -65,4 +62,5 @@ it('updates the unread badge for individual and bulk reads', async () => {
     await screen.findByRole('button', { name: 'Notificações' }),
   ).toBeTruthy();
   expect(screen.queryByRole('button', { name: /não lidas/ })).toBeNull();
+  expect(await screen.findByText('Nenhuma notificação.')).toBeTruthy();
 });
