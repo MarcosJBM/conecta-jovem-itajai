@@ -171,10 +171,9 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
   return (
     <div className="space-y-6">
       {!onJobPage && (
-        <Card className="gap-4 p-6">
-          <h2 className="text-2xl font-semibold">Minhas vagas</h2>
-          <p>Preencha o formulário para publicar uma oportunidade formal.</p>
-          <div className="flex flex-wrap gap-3">
+        <>
+          <h2 className="text-2xl font-bold">Minhas vagas</h2>
+          <Card className="flex-row flex-wrap gap-2 p-5">
             <Button
               disabled={!options || isSubmitting}
               onClick={() => {
@@ -195,8 +194,8 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
             >
               Atualizar vagas
             </Button>
-          </div>
-        </Card>
+          </Card>
+        </>
       )}
       {notice && (
         <Alert role="status">
@@ -212,26 +211,29 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
         (loading ? (
           <p role="status">Carregando vagas…</p>
         ) : (
-          <Card className="gap-4 p-6">
-            <h3 className="text-xl font-semibold">
-              Vagas da empresa ({list.total})
-            </h3>
+          <>
+            <p role="status" className="text-sm text-muted-foreground">
+              {list.total === 1
+                ? '1 vaga encontrada'
+                : `${list.total} vagas encontradas`}
+            </p>
             {!list.items.length && <p>Nenhuma vaga nesta página.</p>}
             {list.items.map((job) => (
-              <section
+              <Card
                 key={job.id}
-                aria-label={job.title}
-                className="min-w-0 space-y-3 border-b pb-4 break-words"
+                className="min-w-0 space-y-2 p-5 wrap-anywhere"
               >
-                <h4 className="font-semibold">{job.title}</h4>
+                <h3 className="text-lg font-semibold">{job.title}</h3>
                 <p>
                   {job.city} / {job.state} ·{' '}
                   {label(options?.contracts, job.contract)} ·{' '}
                   {label(options?.regimes, job.regime)}
                 </p>
-                <p>
-                  {availability[job.availability]} · Prazo:{' '}
-                  {job.deadline.split('-').reverse().join('/')}
+                <p className="text-sm text-muted-foreground">
+                  {availability[job.availability]} · Prazo até{' '}
+                  <time dateTime={job.deadline}>
+                    {job.deadline.split('-').reverse().join('/')}
+                  </time>
                 </p>
                 <div className="flex flex-wrap gap-3">
                   <Button asChild variant="outline">
@@ -279,15 +281,17 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                     </>
                   )}
                 </div>
-              </section>
+              </Card>
             ))}
-            <Pagination
-              page={page}
-              totalPages={list.totalPages}
-              loading={loading}
-              change={setPage}
-            />
-          </Card>
+            {(list.totalPages > 1 || page > 1) && (
+              <Pagination
+                page={page}
+                totalPages={list.totalPages}
+                loading={loading}
+                change={setPage}
+              />
+            )}
+          </>
         ))}
       {panel && (
         <Card className="gap-4 p-6">
