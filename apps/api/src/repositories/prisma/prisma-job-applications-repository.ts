@@ -12,13 +12,6 @@ import type {
 } from '../job-applications-repository.js';
 import { findResumeByUser } from './prisma-resumes-repository.js';
 
-function finalDecisions(userId: string) {
-  return {
-    application: { youthProfile: { userId } },
-    newStatus: { in: ['APPROVED', 'REJECTED'] as ApplicationStatus[] },
-  };
-}
-
 const receipt = { id: true, submittedAt: true } as const;
 
 export class PrismaJobApplicationsRepository
@@ -85,44 +78,51 @@ export class PrismaJobApplicationsRepository
   }
 
   async findNotifications(userId: string, { page, pageSize }: Pagination) {
-    const where = finalDecisions(userId);
-    const [items, total, unread] = await this.prisma.$transaction(
+    const where = {
+      statusChange: { application: { youthProfile: { userId } } },
+    };
+    const [items, unread] = await this.prisma.$transaction(
       [
-        this.prisma.jobApplicationStatusChange.findMany({
+        this.prisma.jobApplicationNotification.findMany({
           where,
           select: {
-            id: true,
-            changedAt: true,
-            newStatus: true,
-            readAt: true,
-            application: { select: { job: { select: { title: true } } } },
+            statusChange: {
+              select: {
+                id: true,
+                changedAt: true,
+                newStatus: true,
+                application: { select: { job: { select: { title: true } } } },
+              },
+            },
           },
-          orderBy: [{ changedAt: 'desc' }, { id: 'asc' }],
+          orderBy: [
+            { statusChange: { changedAt: 'desc' } },
+            { statusChangeId: 'asc' },
+          ],
           skip: (page - 1) * pageSize,
           take: pageSize,
         }),
-        this.prisma.jobApplicationStatusChange.count({ where }),
-        this.prisma.jobApplicationStatusChange.count({
-          where: { ...where, readAt: null },
-        }),
+        this.prisma.jobApplicationNotification.count({ where }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
     return {
-      items: items.map(({ application, ...item }) => ({
-        ...item,
+      items: items.map(({ statusChange: { application, ...event } }) => ({
+        ...event,
         jobTitle: application.job.title,
       })),
       unread,
       page,
-      totalPages: Math.ceil(total / pageSize),
+      totalPages: Math.ceil(unread / pageSize),
     };
   }
 
   async markNotificationsRead(userId: string, id?: string) {
-    await this.prisma.jobApplicationStatusChange.updateMany({
-      where: { ...finalDecisions(userId), ...(id ? { id } : {}), readAt: null },
-      data: { readAt: new Date() },
+    await this.prisma.jobApplicationNotification.deleteMany({
+      where: {
+        statusChange: { application: { youthProfile: { userId } } },
+        ...(id ? { statusChangeId: id } : {}),
+      },
     });
   }
 
@@ -169,7 +169,15 @@ export class PrismaJobApplicationsRepository
       });
       if (!updated.count) return false;
       await tx.jobApplicationStatusChange.create({
-        data: { applicationId: id, companyId, previousStatus, newStatus },
+        data: {
+          applicationId: id,
+          companyId,
+          previousStatus,
+          newStatus,
+          ...(newStatus === 'APPROVED' || newStatus === 'REJECTED'
+            ? { notification: { create: {} } }
+            : {}),
+        },
       });
       return true;
     });

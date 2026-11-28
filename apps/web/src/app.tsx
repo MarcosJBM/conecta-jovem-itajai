@@ -142,7 +142,10 @@ function App() {
               <Route
                 path="/minhas-vagas"
                 element={<CompanyDashboard expired={expired} vacancies />}
-              />
+              >
+                <Route path=":jobId" element={null} />
+                <Route path=":jobId/editar" element={null} />
+              </Route>
             </>
           )}
         </Route>

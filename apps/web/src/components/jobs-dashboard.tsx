@@ -1,4 +1,5 @@
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useMatch, useNavigate } from 'react-router';
 import { FormProvider, useForm } from 'react-hook-form';
 import type { Path } from 'react-hook-form';
 import { api, ApiError } from '../api';
@@ -34,7 +35,16 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     Job,
     'id' | 'title'
   > | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const [creating, setCreating] = useState(false);
+  const navigate = useNavigate();
+  const editId = useMatch('/minhas-vagas/:jobId/editar')?.params.jobId;
+  const viewId = useMatch('/minhas-vagas/:jobId')?.params.jobId;
+  const panel = useMemo<Panel | null>(() => {
+    if (editId) return { mode: 'edit', id: editId };
+    if (viewId) return { mode: 'view', id: viewId };
+    return creating ? { mode: 'new' } : null;
+  }, [creating, editId, viewId]);
+  const onJobPage = Boolean(editId || viewId);
   const [detail, setDetail] = useState<Job | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -45,12 +55,14 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     let active = true;
     setLoading(true);
     Promise.all([
-      api(`/companies/me/jobs?page=${page}&pageSize=10`),
+      onJobPage
+        ? Promise.resolve(null)
+        : api(`/companies/me/jobs?page=${page}&pageSize=10`),
       api('/companies/me/jobs/options'),
     ])
       .then(([data, catalog]) => {
         if (active) {
-          setList(data);
+          if (data) setList(data);
           setOptions({ ...catalog.options, today: catalog.today });
         }
       })
@@ -71,7 +83,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     return () => {
       active = false;
     };
-  }, [page, version, expired, setError]);
+  }, [page, version, expired, setError, onJobPage]);
   useEffect(() => {
     let active = true;
     setDetail(null);
@@ -115,7 +127,9 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
       setNotice(
         panel.mode === 'new' ? 'Vaga criada e publicada.' : 'Vaga atualizada.',
       );
-      setPanel(null);
+      setCreating(false);
+      if (panel.mode === 'edit')
+        void navigate('/minhas-vagas', { replace: true });
       setPage(1);
       setVersion((v) => v + 1);
     } catch (error) {
@@ -156,32 +170,34 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
 
   return (
     <div className="space-y-6">
-      <Card className="gap-4 p-6">
-        <h2 className="text-2xl font-semibold">Minhas vagas</h2>
-        <p>Preencha o formulário para publicar uma oportunidade formal.</p>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            disabled={!options || isSubmitting}
-            onClick={() => {
-              clearErrors();
-              setNotice('');
-              setPanel({ mode: 'new' });
-            }}
-          >
-            Criar vaga
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() => {
-              clearErrors();
-              setVersion((v) => v + 1);
-            }}
-          >
-            Atualizar vagas
-          </Button>
-        </div>
-      </Card>
+      {!onJobPage && (
+        <Card className="gap-4 p-6">
+          <h2 className="text-2xl font-semibold">Minhas vagas</h2>
+          <p>Preencha o formulário para publicar uma oportunidade formal.</p>
+          <div className="flex flex-wrap gap-3">
+            <Button
+              disabled={!options || isSubmitting}
+              onClick={() => {
+                clearErrors();
+                setNotice('');
+                setCreating(true);
+              }}
+            >
+              Criar vaga
+            </Button>
+            <Button
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => {
+                clearErrors();
+                setVersion((v) => v + 1);
+              }}
+            >
+              Atualizar vagas
+            </Button>
+          </div>
+        </Card>
+      )}
       {notice && (
         <Alert role="status">
           <AlertDescription>{notice}</AlertDescription>
@@ -192,85 +208,88 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
           <AlertDescription>{errors.root.server.message}</AlertDescription>
         </Alert>
       )}
-      {loading ? (
-        <p role="status">Carregando vagas…</p>
-      ) : (
-        <Card className="gap-4 p-6">
-          <h3 className="text-xl font-semibold">
-            Vagas da empresa ({list.total})
-          </h3>
-          {!list.items.length && <p>Nenhuma vaga nesta página.</p>}
-          {list.items.map((job) => (
-            <section
-              key={job.id}
-              aria-label={job.title}
-              className="min-w-0 space-y-3 border-b pb-4 break-words"
-            >
-              <h4 className="font-semibold">{job.title}</h4>
-              <p>
-                {job.city} / {job.state} ·{' '}
-                {label(options?.contracts, job.contract)} ·{' '}
-                {label(options?.regimes, job.regime)}
-              </p>
-              <p>
-                {availability[job.availability]} · Prazo:{' '}
-                {job.deadline.split('-').reverse().join('/')}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="outline"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    clearErrors();
-                    setPanel({ mode: 'view', id: job.id });
-                  }}
-                >
-                  Ver detalhes
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={isSubmitting}
-                  aria-label={`Ver candidaturas para ${job.title}`}
-                  onClick={() => setApplicantsJob(job)}
-                >
-                  Ver candidaturas
-                </Button>
-                {job.availability === 'OPEN' && (
-                  <>
-                    <Button
-                      disabled={isSubmitting}
-                      variant="outline"
+      {!onJobPage &&
+        (loading ? (
+          <p role="status">Carregando vagas…</p>
+        ) : (
+          <Card className="gap-4 p-6">
+            <h3 className="text-xl font-semibold">
+              Vagas da empresa ({list.total})
+            </h3>
+            {!list.items.length && <p>Nenhuma vaga nesta página.</p>}
+            {list.items.map((job) => (
+              <section
+                key={job.id}
+                aria-label={job.title}
+                className="min-w-0 space-y-3 border-b pb-4 break-words"
+              >
+                <h4 className="font-semibold">{job.title}</h4>
+                <p>
+                  {job.city} / {job.state} ·{' '}
+                  {label(options?.contracts, job.contract)} ·{' '}
+                  {label(options?.regimes, job.regime)}
+                </p>
+                <p>
+                  {availability[job.availability]} · Prazo:{' '}
+                  {job.deadline.split('-').reverse().join('/')}
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild variant="outline">
+                    <Link
+                      to={`/minhas-vagas/${job.id}`}
                       onClick={() => {
                         clearErrors();
-                        setPanel({ mode: 'edit', id: job.id });
+                        setCreating(false);
                       }}
                     >
-                      Editar vaga
-                    </Button>
-                    <CloseJobAction
-                      id={job.id}
-                      expired={expired}
-                      completed={() => {
-                        clearErrors();
-                        setNotice('Vaga encerrada.');
-                        setPanel(null);
-                        setVersion((v) => v + 1);
-                      }}
-                    />
-                  </>
-                )}
-              </div>
-            </section>
-          ))}
-          <Pagination
-            page={page}
-            totalPages={list.totalPages}
-            loading={loading}
-            change={setPage}
-          />
-        </Card>
-      )}
-      {panel && options && (
+                      Ver detalhes
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={isSubmitting}
+                    aria-label={`Ver candidaturas para ${job.title}`}
+                    onClick={() => setApplicantsJob(job)}
+                  >
+                    Ver candidaturas
+                  </Button>
+                  {job.availability === 'OPEN' && (
+                    <>
+                      <Button asChild variant="outline">
+                        <Link
+                          to={`/minhas-vagas/${job.id}/editar`}
+                          onClick={() => {
+                            clearErrors();
+                            setCreating(false);
+                          }}
+                        >
+                          Editar vaga
+                        </Link>
+                      </Button>
+                      <CloseJobAction
+                        id={job.id}
+                        expired={expired}
+                        completed={() => {
+                          clearErrors();
+                          setNotice('Vaga encerrada.');
+                          setCreating(false);
+                          setVersion((v) => v + 1);
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
+              </section>
+            ))}
+            <Pagination
+              page={page}
+              totalPages={list.totalPages}
+              loading={loading}
+              change={setPage}
+            />
+          </Card>
+        ))}
+      {panel && (
         <Card className="gap-4 p-6">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <h3 className="text-xl font-semibold">
@@ -280,16 +299,24 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                   ? 'Editar vaga'
                   : 'Detalhes da vaga'}
             </h3>
-            <Button
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => setPanel(null)}
-            >
-              Fechar
-            </Button>
+            {onJobPage ? (
+              <Button asChild variant="outline">
+                <Link to="/minhas-vagas" onClick={() => clearErrors()}>
+                  Voltar às vagas
+                </Link>
+              </Button>
+            ) : (
+              <Button
+                variant="outline"
+                disabled={isSubmitting}
+                onClick={() => setCreating(false)}
+              >
+                Fechar
+              </Button>
+            )}
           </div>
-          {panel.mode !== 'new' && !detail ? (
-            <p role="status">Carregando detalhes…</p>
+          {!options || (panel.mode !== 'new' && !detail) ? (
+            !errors.root?.server && <p role="status">Carregando detalhes…</p>
           ) : panel.mode === 'view' && detail ? (
             <div className="space-y-4 break-words">
               <h4 className="font-semibold">{detail.title}</h4>
