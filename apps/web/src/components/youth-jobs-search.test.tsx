@@ -1,5 +1,5 @@
 import { MemoryRouter } from 'react-router';
-import { cleanup, render, screen } from '@testing-library/react';
+import { cleanup, render, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { afterEach, expect, it, vi } from 'vitest';
 import { api, ApiError } from '../api';
@@ -79,14 +79,22 @@ it('opens details from filtered results, sends the saved resume and restores the
     await screen.findByRole('link', { name: 'Ir para Meu currículo' }),
   ).toBeTruthy();
   await user.click(screen.getByRole('button', { name: 'Enviar candidatura' }));
-  expect(await screen.findByText('Candidatura enviada.')).toBeTruthy();
+  expect(
+    await within(screen.getByRole('region', { name: 'Aprendiz' })).findByText(
+      'Candidatura enviada.',
+    ),
+  ).toBeTruthy();
   expect(api).toHaveBeenLastCalledWith('/jobs/job-id/applications', 'POST');
 
   await user.click(screen.getByRole('button', { name: 'Voltar às vagas' }));
   expect((keyword as HTMLInputElement).value).toBe('equipe');
   expect(document.activeElement).toBe(trigger);
   await user.click(trigger);
-  expect(await screen.findByText('Candidatura enviada.')).toBeTruthy();
+  expect(
+    await within(screen.getByRole('region', { name: 'Aprendiz' })).findByText(
+      'Candidatura enviada.',
+    ),
+  ).toBeTruthy();
   expect(
     screen.queryByRole('button', { name: 'Enviar candidatura' }),
   ).toBeNull();
@@ -113,4 +121,24 @@ it('shows when a vacancy closes before the youth opens its details', async () =>
   expect(
     screen.queryByRole('button', { name: 'Enviar candidatura' }),
   ).toBeNull();
+});
+
+it('submits a saved resume from the vacancy card without opening its details', async () => {
+  const user = userEvent.setup();
+  vi.mocked(api)
+    .mockResolvedValueOnce(result)
+    .mockResolvedValueOnce({
+      application: { id: 'application-id' },
+    });
+  render(
+    <MemoryRouter initialEntries={['/vagas']}>
+      <YouthJobsSearch expired={vi.fn()} />
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole('button', { name: 'Candidatar-se' }),
+  );
+  expect(await screen.findByText('Candidatura enviada.')).toBeTruthy();
+  expect(api).toHaveBeenLastCalledWith('/jobs/job-id/applications', 'POST');
+  expect(api).toHaveBeenCalledTimes(2);
 });

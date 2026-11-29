@@ -1,16 +1,14 @@
+import { ApplicationStatusChip } from './application-status-chip';
+import {
+  applicationStatusLabels as statusLabels,
+  type ApplicationStatus as Status,
+} from '../lib/application-status';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { Pagination } from './pagination';
 import { Alert, AlertDescription } from './ui/alert';
 import { Card } from './ui/card';
 
-const statusLabels = {
-  RECEIVED: 'Recebida',
-  IN_REVIEW: 'Em análise',
-  APPROVED: 'Aprovada',
-  REJECTED: 'Reprovada',
-};
-type Status = keyof typeof statusLabels;
 type Change = {
   id: string;
   changedAt: string;
@@ -112,10 +110,10 @@ export function YouthApplications({ expired }: { expired: () => void }) {
                   <h2 className="text-lg font-semibold">
                     {application.jobTitle}
                   </h2>
-                  <p>
-                    {application.companyName} ·{' '}
-                    {statusLabels[application.status]}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p>{application.companyName}</p>
+                    <ApplicationStatusChip status={application.status} />
+                  </div>
                   <p className="text-sm text-muted-foreground">
                     Enviada em <EventTime value={application.submittedAt} />
                   </p>

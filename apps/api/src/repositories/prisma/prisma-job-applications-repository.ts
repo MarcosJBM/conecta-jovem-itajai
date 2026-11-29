@@ -19,6 +19,14 @@ export class PrismaJobApplicationsRepository
 {
   constructor(private prisma = getDatabaseClient()) {}
 
+  async findAppliedJobIds(userId: string, jobIds: string[]) {
+    const items = await this.prisma.jobApplication.findMany({
+      where: { jobId: { in: jobIds }, youthProfile: { userId } },
+      select: { jobId: true },
+    });
+    return items.map(({ jobId }) => jobId);
+  }
+
   async findByJobAndUser(jobId: string, userId: string) {
     return this.prisma.jobApplication.findFirst({
       where: { jobId, youthProfile: { userId } },

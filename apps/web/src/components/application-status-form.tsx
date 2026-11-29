@@ -1,3 +1,8 @@
+import { ApplicationStatusChip } from './application-status-chip';
+import {
+  applicationStatusLabels as statusLabels,
+  type ApplicationStatus,
+} from '../lib/application-status';
 import { FormProvider, useForm } from 'react-hook-form';
 import { api, ApiError } from '../api';
 import { FormSelect } from './form-select';
@@ -5,14 +10,6 @@ import { Alert, AlertDescription } from './ui/alert';
 import { Button } from './ui/button';
 import { Card } from './ui/card';
 
-const statusLabels = {
-  RECEIVED: 'Recebida',
-  IN_REVIEW: 'Em análise',
-  APPROVED: 'Aprovada',
-  REJECTED: 'Reprovada',
-};
-
-type ApplicationStatus = keyof typeof statusLabels;
 export type ApplicationStatusInfo = {
   status: ApplicationStatus;
   nextStatuses: ApplicationStatus[];
@@ -56,7 +53,9 @@ export function ApplicationStatusForm({
   return (
     <Card className="gap-4 p-5">
       <h3 className="text-lg font-semibold">Status da candidatura</h3>
-      <p role="status">{statusLabels[current.status]}</p>
+      <p role="status">
+        <ApplicationStatusChip status={current.status} />
+      </p>
       {current.nextStatuses.length > 0 && (
         <FormProvider {...form}>
           <form noValidate onSubmit={form.handleSubmit(save)}>

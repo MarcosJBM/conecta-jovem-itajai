@@ -179,7 +179,7 @@ it('opens the youth applications with a notification and the status history', as
     await screen.findByRole('link', { name: 'Minhas candidaturas' }),
   );
   expect(await screen.findByText('Aprendiz · Em análise')).toBeTruthy();
-  expect(screen.getByText('Empresa local · Em análise')).toBeTruthy();
+  expect(screen.getByText('Empresa local')).toBeTruthy();
   const summary = screen.getByText('Histórico de status');
   await user.click(summary);
   expect(summary.parentElement?.hasAttribute('open')).toBe(true);
