@@ -226,7 +226,7 @@ test('youth sees only their own history and can read only their final decision n
   const feed = await youth.get(notifications);
   expect(feed.body).toMatchObject({
     unread: 1,
-    items: [{ jobTitle: 'Aprendiz', newStatus: 'APPROVED', readAt: null }],
+    items: [{ jobTitle: 'Aprendiz', newStatus: 'APPROVED' }],
   });
   const { id } = feed.body.items[0];
   const other = await session(app, await account('YOUTH', 2));
@@ -250,12 +250,23 @@ test('youth sees only their own history and can read only their final decision n
   expect((await mark({ id })).status).toBe(204);
   expect((await youth.get(notifications)).body).toMatchObject({
     unread: 0,
-    items: [{ id, readAt: expect.any(String) }],
+    items: [],
   });
-  await prisma.jobApplicationStatusChange.update({
-    where: { id },
-    data: { readAt: null },
+  expect(
+    await prisma.jobApplicationNotification.findUnique({
+      where: { statusChangeId: id },
+    }),
+  ).toBeNull();
+  expect(
+    await prisma.jobApplicationStatusChange.findUnique({ where: { id } }),
+  ).not.toBeNull();
+  await prisma.jobApplicationNotification.create({
+    data: { statusChangeId: id },
   });
   expect((await mark({})).status).toBe(204);
-  expect((await youth.get(notifications)).body.unread).toBe(0);
+  expect((await youth.get(notifications)).body).toMatchObject({
+    unread: 0,
+    items: [],
+  });
+  expect(await prisma.jobApplicationNotification.count()).toBe(0);
 });

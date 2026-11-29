@@ -1,3 +1,5 @@
+import { Link } from 'react-router';
+import { formatBrazilianField } from '../lib/brazilian-data';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
@@ -14,7 +16,13 @@ type Company = {
     rejectionReason: string | null;
   } | null;
 } & Record<string, unknown>;
-export function CompanyDashboard({ expired }: { expired: () => void }) {
+export function CompanyDashboard({
+  expired,
+  vacancies = false,
+}: {
+  expired: () => void;
+  vacancies?: boolean;
+}) {
   const [company, setCompany] = useState<Company | null>(null);
   const [message, setMessage] = useState('');
   const [version, setVersion] = useState(0);
@@ -53,58 +61,88 @@ export function CompanyDashboard({ expired }: { expired: () => void }) {
       </Card>
     );
   const status = company.validation?.status;
-  return (
-    <>
-      <Card className="mb-6 gap-4 p-6 leading-7">
-        <p className="text-xs font-bold tracking-[2px] text-primary">
-          SITUAÇÃO DO CADASTRO
+  if (vacancies) {
+    return status === 'APPROVED' ? (
+      <JobsDashboard expired={expired} />
+    ) : (
+      <Card className="gap-4 p-6">
+        <h1 className="text-2xl font-semibold">Minhas vagas</h1>
+        <p>
+          O gerenciamento de vagas fica disponível após a aprovação do cadastro
+          da empresa.
         </p>
-        <h2>
-          {status === 'APPROVED'
-            ? 'Cadastro aprovado'
-            : status === 'REJECTED'
+        <Button asChild variant="outline" className="self-start">
+          <Link to="/perfil">Acompanhar cadastro</Link>
+        </Button>
+      </Card>
+    );
+  }
+
+  return (
+    <div className="space-y-6">
+      <Card className="gap-4 p-6">
+        <h1 className="text-2xl font-semibold">Perfil da empresa</h1>
+        <dl className="grid min-w-0 gap-4 sm:grid-cols-2">
+          {companyFields.map(({ name, label }) => (
+            <div key={name} className="min-w-0 wrap-anywhere">
+              <dt className="text-sm font-medium text-muted-foreground">
+                {label}
+              </dt>
+              <dd>
+                {formatBrazilianField(name, String(company[name] ?? '')) ||
+                  'Não informado'}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
+      {status !== 'APPROVED' && (
+        <Card className="gap-4 p-6 leading-7">
+          <p className="text-xs font-bold tracking-[2px] text-primary">
+            SITUAÇÃO DO CADASTRO
+          </p>
+          <h2>
+            {status === 'REJECTED'
               ? 'Cadastro rejeitado'
               : status === 'PENDING'
                 ? 'Aguardando validação'
                 : 'Cadastro incompleto'}
-        </h2>
-        {status === 'PENDING' && (
-          <p>
-            Seu cadastro está em análise pelo administrador. Aguarde a
-            validação.
-          </p>
-        )}
-        {status === 'APPROVED' && (
-          <p>Sua empresa foi aprovada e já pode gerenciar suas vagas.</p>
-        )}
-        {status === 'REJECTED' && (
-          <>
+          </h2>
+          {status === 'PENDING' && (
             <p>
-              Confira o motivo, corrija os dados abaixo e solicite uma nova
-              análise.
+              Seu cadastro está em análise pelo administrador. Aguarde a
+              validação.
             </p>
+          )}
+          {status === 'REJECTED' && (
+            <>
+              <p>
+                Confira o motivo, corrija os dados abaixo e solicite uma nova
+                análise.
+              </p>
+              <Alert variant="destructive">
+                <AlertDescription>
+                  {company.validation?.rejectionReason}
+                </AlertDescription>
+              </Alert>
+            </>
+          )}
+          {!status && (
+            <p>
+              Não foi encontrada uma solicitação de validação para esta conta.
+              Entre em contato com a equipe.
+            </p>
+          )}
+          {message && (
             <Alert variant="destructive">
-              <AlertDescription>
-                {company.validation?.rejectionReason}
-              </AlertDescription>
+              <AlertDescription>{message}</AlertDescription>
             </Alert>
-          </>
-        )}
-        {!status && (
-          <p>
-            Não foi encontrada uma solicitação de validação para esta conta.
-            Entre em contato com a equipe.
-          </p>
-        )}
-        {message && (
-          <Alert variant="destructive">
-            <AlertDescription>{message}</AlertDescription>
-          </Alert>
-        )}
-        <Button variant="outline" onClick={() => setVersion(version + 1)}>
-          Atualizar situação
-        </Button>
-      </Card>
+          )}
+          <Button variant="outline" onClick={() => setVersion(version + 1)}>
+            Atualizar situação
+          </Button>
+        </Card>
+      )}
       {status === 'REJECTED' && (
         <DataForm
           key={version}
@@ -128,7 +166,6 @@ export function CompanyDashboard({ expired }: { expired: () => void }) {
           }}
         />
       )}
-      {status === 'APPROVED' && <JobsDashboard expired={expired} />}
-    </>
+    </div>
   );
 }

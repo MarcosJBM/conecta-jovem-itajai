@@ -12,25 +12,34 @@ import {
 import { cn } from '@/lib/utils';
 import { Button } from './ui/button';
 
-const links = [
+const youthLinks = [
   { to: '/perfil', label: 'Perfil', icon: UserRound },
   { to: '/vagas', label: 'Vagas', icon: Briefcase },
   { to: '/candidaturas', label: 'Minhas candidaturas', icon: ClipboardList },
 ];
 
-export function YouthLayout({
+const companyLinks = [
+  { to: '/perfil', label: 'Perfil', icon: UserRound },
+  { to: '/minhas-vagas', label: 'Minhas vagas', icon: Briefcase },
+];
+
+export function DashboardLayout({
+  role,
   email,
   logout,
   loggingOut,
   notice,
   expired,
 }: {
+  role: 'YOUTH' | 'COMPANY';
   email: string;
   logout: () => void;
   loggingOut: boolean;
   notice: ReactNode;
   expired: () => void;
 }) {
+  const youth = role === 'YOUTH';
+  const links = youth ? youthLinks : companyLinks;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
   const contentId = useId();
@@ -97,7 +106,10 @@ export function YouthLayout({
             !menuOpen && 'hidden md:flex',
           )}
         >
-          <nav aria-label="Painel do jovem" className="grid gap-1">
+          <nav
+            aria-label={youth ? 'Painel do jovem' : 'Painel da empresa'}
+            className="grid gap-1"
+          >
             {links.map(({ to, label, icon: Icon }) => (
               <NavLink
                 key={to}
@@ -138,9 +150,11 @@ export function YouthLayout({
         tabIndex={-1}
         className="mx-auto w-full min-w-0 max-w-5xl px-5 py-6 md:px-8 md:py-10"
       >
-        <div className="mb-4 flex justify-end">
-          <NotificationBell expired={expired} />
-        </div>
+        {youth && (
+          <div className="mb-4 flex justify-end">
+            <NotificationBell expired={expired} />
+          </div>
+        )}
         {notice}
         <Outlet />
       </main>

@@ -1,7 +1,8 @@
+import { BackAction } from './components/back-action';
 import { YouthApplications } from './components/youth-applications';
 import { useCallback, useEffect, useState } from 'react';
 import { Link, Navigate, Route, Routes, useNavigate } from 'react-router';
-import { YouthLayout } from './components/youth-layout';
+import { DashboardLayout } from './components/dashboard-layout';
 import { api, ApiError } from './api';
 import type { AuthUser } from './api';
 import { DataForm } from './components/data-form';
@@ -87,7 +88,7 @@ function App() {
     try {
       await api('/auth/logout', 'POST');
       setUser(null);
-      setNotice('Você saiu da sua conta.');
+      setNotice('');
       navigate('/login', { replace: true });
     } catch {
       setNotice('Não foi possível sair. Tente novamente.');
@@ -101,12 +102,13 @@ function App() {
     </Alert>
   );
 
-  if (!loading && !sessionError && user?.role === 'YOUTH') {
+  if (!loading && !sessionError && user && user.role !== 'ADMIN') {
     return (
       <Routes>
         <Route
           element={
-            <YouthLayout
+            <DashboardLayout
+              role={user.role}
               email={user.email}
               logout={logout}
               loggingOut={loggingOut}
@@ -115,17 +117,39 @@ function App() {
             />
           }
         >
-          <Route
-            path="/perfil"
-            element={<ResumeDashboard expired={expired} />}
-          />
-          <Route
-            path="/candidaturas"
-            element={<YouthApplications expired={expired} />}
-          />
-          <Route path="/vagas" element={<YouthJobsSearch expired={expired} />}>
-            <Route path=":jobId" element={null} />
-          </Route>
+          {user.role === 'YOUTH' ? (
+            <>
+              <Route
+                path="/perfil"
+                element={<ResumeDashboard expired={expired} />}
+              />
+              <Route
+                path="/candidaturas"
+                element={<YouthApplications expired={expired} />}
+              />
+              <Route
+                path="/vagas"
+                element={<YouthJobsSearch expired={expired} />}
+              >
+                <Route path=":jobId" element={null} />
+              </Route>
+            </>
+          ) : (
+            <>
+              <Route
+                path="/perfil"
+                element={<CompanyDashboard expired={expired} />}
+              />
+              <Route
+                path="/minhas-vagas"
+                element={<CompanyDashboard expired={expired} vacancies />}
+              >
+                <Route path=":jobId" element={null} />
+                <Route path=":jobId/editar" element={null} />
+                <Route path="nova" element={null} />
+              </Route>
+            </>
+          )}
         </Route>
         <Route path="*" element={<Navigate to="/perfil" replace />} />
       </Routes>
@@ -177,9 +201,7 @@ function App() {
             aria-label="Conta"
           >
             <div>
-              <strong>
-                {user.role === 'ADMIN' ? 'Administrador' : 'Empresa'}
-              </strong>
+              <strong>Administrador</strong>
               <p>{user.email}</p>
             </div>
             <Button
@@ -191,11 +213,7 @@ function App() {
               {loggingOut ? 'Saindo…' : 'Sair'}
             </Button>
           </nav>
-          {user.role === 'COMPANY' ? (
-            <CompanyDashboard expired={expired} />
-          ) : (
-            <AdminDashboard expired={expired} />
-          )}
+          <AdminDashboard expired={expired} />
         </>
       ) : (
         <Routes>
@@ -222,6 +240,12 @@ function App() {
             path="/cadastro/jovem"
             element={
               <>
+                <div className="mb-4">
+                  <BackAction
+                    label="Voltar à escolha do tipo de conta"
+                    to="/cadastro"
+                  />
+                </div>
                 <DataForm
                   key="youth"
                   title="Cadastro do jovem"
@@ -230,9 +254,6 @@ function App() {
                   action="Criar conta"
                   onSubmit={registerYouth}
                 />
-                <p className="p-3 text-center [&_a]:underline [&_a]:underline-offset-4">
-                  <Link to="/cadastro">Voltar à escolha do tipo de conta</Link>
-                </p>
               </>
             }
           />
@@ -240,6 +261,12 @@ function App() {
             path="/cadastro/empresa"
             element={
               <>
+                <div className="mb-4">
+                  <BackAction
+                    label="Voltar à escolha do tipo de conta"
+                    to="/cadastro"
+                  />
+                </div>
                 <DataForm
                   key="company"
                   title="Cadastro da empresa"
@@ -247,9 +274,6 @@ function App() {
                   action="Criar conta da empresa"
                   onSubmit={registerCompany}
                 />
-                <p className="p-3 text-center [&_a]:underline [&_a]:underline-offset-4">
-                  <Link to="/cadastro">Voltar à escolha do tipo de conta</Link>
-                </p>
               </>
             }
           />
@@ -268,7 +292,7 @@ function App() {
                     setUser(result.user);
                     setNotice('');
                     navigate(
-                      result.user.role === 'YOUTH' ? '/perfil' : '/inicio',
+                      result.user.role === 'ADMIN' ? '/inicio' : '/perfil',
                       { replace: true },
                     );
                   }}

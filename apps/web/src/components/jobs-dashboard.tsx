@@ -1,4 +1,6 @@
-import { useEffect, useRef, useState } from 'react';
+import { BackAction } from './back-action';
+import { useEffect, useMemo, useRef, useState } from 'react';
+import { Link, useMatch, useNavigate } from 'react-router';
 import { FormProvider, useForm } from 'react-hook-form';
 import type { Path } from 'react-hook-form';
 import { api, ApiError } from '../api';
@@ -34,7 +36,17 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     Job,
     'id' | 'title'
   > | null>(null);
-  const [panel, setPanel] = useState<Panel | null>(null);
+  const creating = Boolean(useMatch('/minhas-vagas/nova'));
+  const navigate = useNavigate();
+  const editId = useMatch('/minhas-vagas/:jobId/editar')?.params.jobId;
+  const viewId = useMatch('/minhas-vagas/:jobId')?.params.jobId;
+  const panel = useMemo<Panel | null>(() => {
+    if (creating) return { mode: 'new' };
+    if (editId) return { mode: 'edit', id: editId };
+    if (viewId) return { mode: 'view', id: viewId };
+    return null;
+  }, [creating, editId, viewId]);
+  const onJobPage = panel !== null;
   const [detail, setDetail] = useState<Job | null>(null);
   const [page, setPage] = useState(1);
   const [version, setVersion] = useState(0);
@@ -45,12 +57,14 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     let active = true;
     setLoading(true);
     Promise.all([
-      api(`/companies/me/jobs?page=${page}&pageSize=10`),
+      onJobPage
+        ? Promise.resolve(null)
+        : api(`/companies/me/jobs?page=${page}&pageSize=10`),
       api('/companies/me/jobs/options'),
     ])
       .then(([data, catalog]) => {
         if (active) {
-          setList(data);
+          if (data) setList(data);
           setOptions({ ...catalog.options, today: catalog.today });
         }
       })
@@ -71,7 +85,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
     return () => {
       active = false;
     };
-  }, [page, version, expired, setError]);
+  }, [page, version, expired, setError, onJobPage]);
   useEffect(() => {
     let active = true;
     setDetail(null);
@@ -115,7 +129,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
       setNotice(
         panel.mode === 'new' ? 'Vaga criada e publicada.' : 'Vaga atualizada.',
       );
-      setPanel(null);
+      void navigate('/minhas-vagas', { replace: true });
       setPage(1);
       setVersion((v) => v + 1);
     } catch (error) {
@@ -156,32 +170,34 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
 
   return (
     <div className="space-y-6">
-      <Card className="gap-4 p-6">
-        <h2 className="text-2xl font-semibold">Minhas vagas</h2>
-        <p>Preencha o formulário para publicar uma oportunidade formal.</p>
-        <div className="flex flex-wrap gap-3">
-          <Button
-            disabled={!options || isSubmitting}
-            onClick={() => {
-              clearErrors();
-              setNotice('');
-              setPanel({ mode: 'new' });
-            }}
-          >
-            Criar vaga
-          </Button>
-          <Button
-            variant="outline"
-            disabled={isSubmitting}
-            onClick={() => {
-              clearErrors();
-              setVersion((v) => v + 1);
-            }}
-          >
-            Atualizar vagas
-          </Button>
+      {!onJobPage && (
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-2xl font-bold">Minhas vagas</h2>
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
+            <Button asChild>
+              <Link
+                to="/minhas-vagas/nova"
+                onClick={() => {
+                  clearErrors();
+                  setNotice('');
+                }}
+              >
+                Criar vaga
+              </Link>
+            </Button>
+            <Button
+              variant="outline"
+              disabled={isSubmitting}
+              onClick={() => {
+                clearErrors();
+                setVersion((v) => v + 1);
+              }}
+            >
+              Atualizar vagas
+            </Button>
+          </div>
         </div>
-      </Card>
+      )}
       {notice && (
         <Alert role="status">
           <AlertDescription>{notice}</AlertDescription>
@@ -192,87 +208,97 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
           <AlertDescription>{errors.root.server.message}</AlertDescription>
         </Alert>
       )}
-      {loading ? (
-        <p role="status">Carregando vagas…</p>
-      ) : (
-        <Card className="gap-4 p-6">
-          <h3 className="text-xl font-semibold">
-            Vagas da empresa ({list.total})
-          </h3>
-          {!list.items.length && <p>Nenhuma vaga nesta página.</p>}
-          {list.items.map((job) => (
-            <section
-              key={job.id}
-              aria-label={job.title}
-              className="min-w-0 space-y-3 border-b pb-4 break-words"
-            >
-              <h4 className="font-semibold">{job.title}</h4>
-              <p>
-                {job.city} / {job.state} ·{' '}
-                {label(options?.contracts, job.contract)} ·{' '}
-                {label(options?.regimes, job.regime)}
-              </p>
-              <p>
-                {availability[job.availability]} · Prazo:{' '}
-                {job.deadline.split('-').reverse().join('/')}
-              </p>
-              <div className="flex flex-wrap gap-3">
-                <Button
-                  variant="outline"
-                  disabled={isSubmitting}
-                  onClick={() => {
-                    clearErrors();
-                    setPanel({ mode: 'view', id: job.id });
-                  }}
-                >
-                  Ver detalhes
-                </Button>
-                <Button
-                  variant="outline"
-                  disabled={isSubmitting}
-                  aria-label={`Ver candidaturas para ${job.title}`}
-                  onClick={() => setApplicantsJob(job)}
-                >
-                  Ver candidaturas
-                </Button>
-                {job.availability === 'OPEN' && (
-                  <>
-                    <Button
-                      disabled={isSubmitting}
-                      variant="outline"
+      {!onJobPage &&
+        (loading ? (
+          <p role="status">Carregando vagas…</p>
+        ) : (
+          <>
+            <p role="status" className="text-sm text-muted-foreground">
+              {list.total === 1
+                ? '1 vaga encontrada'
+                : `${list.total} vagas encontradas`}
+            </p>
+            {!list.items.length && <p>Nenhuma vaga nesta página.</p>}
+            {list.items.map((job) => (
+              <Card
+                key={job.id}
+                className="min-w-0 space-y-2 p-5 wrap-anywhere"
+              >
+                <h3 className="text-lg font-semibold">{job.title}</h3>
+                <p>
+                  {job.city} / {job.state} ·{' '}
+                  {label(options?.contracts, job.contract)} ·{' '}
+                  {label(options?.regimes, job.regime)}
+                </p>
+                <p className="text-sm text-muted-foreground">
+                  {availability[job.availability]} · Prazo até{' '}
+                  <time dateTime={job.deadline}>
+                    {job.deadline.split('-').reverse().join('/')}
+                  </time>
+                </p>
+                <div className="flex flex-wrap gap-3">
+                  <Button asChild variant="outline">
+                    <Link
+                      to={`/minhas-vagas/${job.id}`}
                       onClick={() => {
                         clearErrors();
-                        setPanel({ mode: 'edit', id: job.id });
                       }}
                     >
-                      Editar vaga
-                    </Button>
-                    <CloseJobAction
-                      id={job.id}
-                      expired={expired}
-                      completed={() => {
-                        clearErrors();
-                        setNotice('Vaga encerrada.');
-                        setPanel(null);
-                        setVersion((v) => v + 1);
-                      }}
-                    />
-                  </>
-                )}
-              </div>
-            </section>
-          ))}
-          <Pagination
-            page={page}
-            totalPages={list.totalPages}
-            loading={loading}
-            change={setPage}
+                      Ver detalhes
+                    </Link>
+                  </Button>
+                  <Button
+                    variant="outline"
+                    disabled={isSubmitting}
+                    aria-label={`Ver candidaturas para ${job.title}`}
+                    onClick={() => setApplicantsJob(job)}
+                  >
+                    Ver candidaturas
+                  </Button>
+                  {job.availability === 'OPEN' && (
+                    <>
+                      <Button asChild variant="outline">
+                        <Link
+                          to={`/minhas-vagas/${job.id}/editar`}
+                          onClick={() => {
+                            clearErrors();
+                          }}
+                        >
+                          Editar vaga
+                        </Link>
+                      </Button>
+                      <CloseJobAction
+                        id={job.id}
+                        expired={expired}
+                        completed={() => {
+                          clearErrors();
+                          setNotice('Vaga encerrada.');
+                          setVersion((v) => v + 1);
+                        }}
+                      />
+                    </>
+                  )}
+                </div>
+              </Card>
+            ))}
+            {(list.totalPages > 1 || page > 1) && (
+              <Pagination
+                page={page}
+                totalPages={list.totalPages}
+                loading={loading}
+                change={setPage}
+              />
+            )}
+          </>
+        ))}
+      {panel && (
+        <>
+          <BackAction
+            label="Voltar às vagas"
+            to="/minhas-vagas"
+            onClick={() => clearErrors()}
           />
-        </Card>
-      )}
-      {panel && options && (
-        <Card className="gap-4 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+          <Card className="gap-4 p-6">
             <h3 className="text-xl font-semibold">
               {panel.mode === 'new'
                 ? 'Nova vaga'
@@ -280,108 +306,104 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                   ? 'Editar vaga'
                   : 'Detalhes da vaga'}
             </h3>
-            <Button
-              variant="outline"
-              disabled={isSubmitting}
-              onClick={() => setPanel(null)}
-            >
-              Fechar
-            </Button>
-          </div>
-          {panel.mode !== 'new' && !detail ? (
-            <p role="status">Carregando detalhes…</p>
-          ) : panel.mode === 'view' && detail ? (
-            <div className="space-y-4 break-words">
-              <h4 className="font-semibold">{detail.title}</h4>
-              <p>
-                {availability[detail.availability]} · Prazo:{' '}
-                {detail.deadline.split('-').reverse().join('/')}
-              </p>
-              <p>
-                {detail.city} / {detail.state} ·{' '}
-                {label(options.areas, detail.area)} ·{' '}
-                {label(options.contracts, detail.contract)} ·{' '}
-                {label(options.regimes, detail.regime)}
-              </p>
-              <h4 className="font-semibold">Descrição</h4>
-              <p className="whitespace-pre-wrap">{detail.description}</p>
-              <h4 className="font-semibold">Requisitos</h4>
-              <p className="whitespace-pre-wrap">{detail.requirements}</p>
-            </div>
-          ) : panel.mode === 'edit' && detail?.availability !== 'OPEN' ? (
-            <p>Esta vaga não está aberta para edição. Atualize a lista.</p>
-          ) : (
-            <FormProvider {...form}>
-              <form
-                noValidate
-                onSubmit={form.handleSubmit(save)}
-                aria-busy={isSubmitting}
-              >
-                <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
-                  <legend className="sr-only">Dados da vaga</legend>
-                  <FormInput
-                    name="title"
-                    label="Título da vaga"
-                    maxLength={150}
-                  />
-                  <FormTextarea
-                    name="description"
-                    label="Descrição da vaga"
-                    maxLength={5000}
-                  />
-                  <FormTextarea
-                    name="requirements"
-                    label="Requisitos"
-                    maxLength={5000}
-                  />
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <FormInput name="city" label="Cidade" maxLength={100} />
-                    <FormSelect
-                      name="state"
-                      label="UF"
-                      options={states.map((state) => ({
-                        value: state.code,
-                        label: `${state.code} — ${state.name}`,
-                      }))}
-                    />
-                    <FormSelect
-                      name="area"
-                      label="Área profissional"
-                      options={options.areas}
-                    />
-                    <FormSelect
-                      name="contract"
-                      label="Tipo de contratação"
-                      options={options.contracts}
-                    />
-                    <FormSelect
-                      name="regime"
-                      label="Regime de trabalho"
-                      options={options.regimes}
-                    />
+            {!options || (panel.mode !== 'new' && !detail) ? (
+              !errors.root?.server && <p role="status">Carregando detalhes…</p>
+            ) : panel.mode === 'view' && detail ? (
+              <div className="space-y-4 break-words">
+                <h4 className="font-semibold">{detail.title}</h4>
+                <p>
+                  {availability[detail.availability]} · Prazo:{' '}
+                  {detail.deadline.split('-').reverse().join('/')}
+                </p>
+                <p>
+                  {detail.city} / {detail.state} ·{' '}
+                  {label(options.areas, detail.area)} ·{' '}
+                  {label(options.contracts, detail.contract)} ·{' '}
+                  {label(options.regimes, detail.regime)}
+                </p>
+                <h4 className="font-semibold">Descrição</h4>
+                <p className="whitespace-pre-wrap">{detail.description}</p>
+                <h4 className="font-semibold">Requisitos</h4>
+                <p className="whitespace-pre-wrap">{detail.requirements}</p>
+              </div>
+            ) : panel.mode === 'edit' && detail?.availability !== 'OPEN' ? (
+              <p>Esta vaga não está aberta para edição. Atualize a lista.</p>
+            ) : (
+              <FormProvider {...form}>
+                <form
+                  noValidate
+                  onSubmit={form.handleSubmit(save)}
+                  aria-busy={isSubmitting}
+                >
+                  <fieldset
+                    disabled={isSubmitting}
+                    className="min-w-0 space-y-5"
+                  >
+                    <legend className="sr-only">Dados da vaga</legend>
                     <FormInput
-                      name="deadline"
-                      label="Prazo de candidatura"
-                      type="date"
-                      minDate={options.today}
+                      name="title"
+                      label="Título da vaga"
+                      maxLength={150}
                     />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    A vaga será publicada ao salvar. O prazo vale até o fim do
-                    dia informado, no horário de Brasília.
-                  </p>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting
-                      ? 'Salvando…'
-                      : panel.mode === 'new'
-                        ? 'Criar e publicar vaga'
-                        : 'Salvar alterações'}
-                  </Button>
-                </fieldset>
-              </form>
-            </FormProvider>
-          )}
-        </Card>
+                    <FormTextarea
+                      name="description"
+                      label="Descrição da vaga"
+                      maxLength={5000}
+                    />
+                    <FormTextarea
+                      name="requirements"
+                      label="Requisitos"
+                      maxLength={5000}
+                    />
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <FormInput name="city" label="Cidade" maxLength={100} />
+                      <FormSelect
+                        name="state"
+                        label="UF"
+                        options={states.map((state) => ({
+                          value: state.code,
+                          label: `${state.code} — ${state.name}`,
+                        }))}
+                      />
+                      <FormSelect
+                        name="area"
+                        label="Área profissional"
+                        options={options.areas}
+                      />
+                      <FormSelect
+                        name="contract"
+                        label="Tipo de contratação"
+                        options={options.contracts}
+                      />
+                      <FormSelect
+                        name="regime"
+                        label="Regime de trabalho"
+                        options={options.regimes}
+                      />
+                      <FormInput
+                        name="deadline"
+                        label="Prazo de candidatura"
+                        type="date"
+                        minDate={options.today}
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      A vaga será publicada ao salvar. O prazo vale até o fim do
+                      dia informado, no horário de Brasília.
+                    </p>
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting
+                        ? 'Salvando…'
+                        : panel.mode === 'new'
+                          ? 'Criar e publicar vaga'
+                          : 'Salvar alterações'}
+                    </Button>
+                  </fieldset>
+                </form>
+              </FormProvider>
+            )}
+          </Card>
+        </>
       )}
     </div>
   );

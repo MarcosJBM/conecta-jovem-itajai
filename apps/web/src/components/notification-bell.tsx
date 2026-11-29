@@ -21,7 +21,6 @@ type Notifications = {
     jobTitle: string;
     newStatus: 'APPROVED' | 'REJECTED';
     changedAt: string;
-    readAt: string | null;
   }[];
 };
 
@@ -71,13 +70,10 @@ export function NotificationBell({ expired }: { expired: () => void }) {
           current && {
             ...current,
             unread: id ? Math.max(0, current.unread - 1) : 0,
-            items: current.items.map((item) =>
-              !item.readAt && (!id || item.id === id)
-                ? { ...item, readAt: new Date().toISOString() }
-                : item,
-            ),
+            items: id ? current.items.filter((item) => item.id !== id) : [],
           },
       );
+      setPage(1);
       refresh();
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) expired();
@@ -157,18 +153,16 @@ export function NotificationBell({ expired }: { expired: () => void }) {
                         {dateFormat.format(new Date(item.changedAt))}
                       </time>
                     </p>
-                    {!item.readAt && (
-                      <Button
-                        type="button"
-                        variant="outline"
-                        size="sm"
-                        disabled={saving}
-                        aria-label={`Marcar notificação de ${item.jobTitle} como lida`}
-                        onClick={() => void markRead(item.id)}
-                      >
-                        Marcar como lida
-                      </Button>
-                    )}
+                    <Button
+                      type="button"
+                      variant="outline"
+                      size="sm"
+                      disabled={saving}
+                      aria-label={`Marcar notificação de ${item.jobTitle} como lida`}
+                      onClick={() => void markRead(item.id)}
+                    >
+                      Marcar como lida
+                    </Button>
                   </li>
                 ))}
               </ul>
