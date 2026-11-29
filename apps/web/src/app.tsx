@@ -1,21 +1,14 @@
-import { BackAction } from './components/back-action';
-import { YouthApplications } from './components/youth-applications';
 import { useCallback, useEffect, useState } from 'react';
-import { Link, Navigate, Route, Routes, useNavigate } from 'react-router';
-import { DashboardLayout } from './components/dashboard-layout';
-import { api, ApiError } from './api';
-import type { AuthUser } from './api';
-import { DataForm } from './components/data-form';
-import { CompanyDashboard } from './components/company-dashboard';
-import { ResumeDashboard } from './components/resume-dashboard';
-import { YouthJobsSearch } from './components/youth-jobs-search';
-import { AdminDashboard } from './components/admin-dashboard';
-import { credentials, companyFields, youthFields } from './forms';
+import { Link, useNavigate } from 'react-router';
+import { api, ApiError, type AuthUser } from './api';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
 import { Alert, AlertDescription } from '@/components/ui/alert';
+import { AdminRoutes } from './routes/admin/routes';
+import { DashboardRoutes } from './routes/dashboard-routes';
+import { PublicRoutes } from './routes/public/routes';
 
-function App() {
+export default function App() {
   const [user, setUser] = useState<AuthUser | null>(null);
   const [loading, setLoading] = useState(true);
   const [sessionError, setSessionError] = useState('');
@@ -23,10 +16,12 @@ function App() {
   const [notice, setNotice] = useState('');
   const [loggingOut, setLoggingOut] = useState(false);
   const [retry, setRetry] = useState(0);
+
   const expired = useCallback(() => {
     setUser(null);
     setNotice('Sua sessão expirou. Entre novamente.');
   }, []);
+
   useEffect(() => {
     let active = true;
     api('/auth/me')
@@ -53,36 +48,7 @@ function App() {
       active = false;
     };
   }, [retry]);
-  async function registerCompany(data: Record<string, string>) {
-    await api('/companies', 'POST', data);
-    setNotice(
-      'Conta criada! O cadastro da empresa está em validação. Entre para acompanhar a situação.',
-    );
-    navigate('/login');
-  }
-  async function registerYouth(data: Record<string, string>) {
-    const { email, password, acceptedTerms, ...profile } = data;
-    try {
-      await api('/users', 'POST', {
-        email,
-        password,
-        role: 'YOUTH',
-        acceptedTerms: acceptedTerms === 'on',
-        youthProfile: profile,
-      });
-    } catch (error) {
-      if (error instanceof ApiError)
-        error.fields = Object.fromEntries(
-          Object.entries(error.fields).map(([key, value]) => [
-            key.replace(/^youthProfile\./, ''),
-            value,
-          ]),
-        );
-      throw error;
-    }
-    setNotice('Conta criada com sucesso. Entre para acessar a plataforma.');
-    navigate('/login');
-  }
+
   async function logout() {
     setLoggingOut(true);
     try {
@@ -96,6 +62,7 @@ function App() {
       setLoggingOut(false);
     }
   }
+
   const noticeBanner = notice && (
     <Alert role="status" className="mb-6 bg-secondary">
       <AlertDescription>{notice}</AlertDescription>
@@ -104,55 +71,14 @@ function App() {
 
   if (!loading && !sessionError && user && user.role !== 'ADMIN') {
     return (
-      <Routes>
-        <Route
-          element={
-            <DashboardLayout
-              role={user.role}
-              email={user.email}
-              logout={logout}
-              loggingOut={loggingOut}
-              notice={noticeBanner}
-              expired={expired}
-            />
-          }
-        >
-          {user.role === 'YOUTH' ? (
-            <>
-              <Route
-                path="/perfil"
-                element={<ResumeDashboard expired={expired} />}
-              />
-              <Route
-                path="/candidaturas"
-                element={<YouthApplications expired={expired} />}
-              />
-              <Route
-                path="/vagas"
-                element={<YouthJobsSearch expired={expired} />}
-              >
-                <Route path=":jobId" element={null} />
-              </Route>
-            </>
-          ) : (
-            <>
-              <Route
-                path="/perfil"
-                element={<CompanyDashboard expired={expired} />}
-              />
-              <Route
-                path="/minhas-vagas"
-                element={<CompanyDashboard expired={expired} vacancies />}
-              >
-                <Route path=":jobId" element={null} />
-                <Route path=":jobId/editar" element={null} />
-                <Route path="nova" element={null} />
-              </Route>
-            </>
-          )}
-        </Route>
-        <Route path="*" element={<Navigate to="/perfil" replace />} />
-      </Routes>
+      <DashboardRoutes
+        role={user.role}
+        email={user.email}
+        logout={logout}
+        loggingOut={loggingOut}
+        notice={noticeBanner}
+        expired={expired}
+      />
     );
   }
 
@@ -191,120 +117,26 @@ function App() {
           </Button>
         </Card>
       ) : user ? (
-        <>
-          <Routes>
-            <Route path="/inicio" element={null} />
-            <Route path="*" element={<Navigate to="/inicio" replace />} />
-          </Routes>
-          <nav
-            className="mb-6 flex items-start justify-between gap-4 sm:items-center [&_p]:mt-1 [&_p]:break-all"
-            aria-label="Conta"
-          >
-            <div>
-              <strong>Administrador</strong>
-              <p>{user.email}</p>
-            </div>
-            <Button
-              variant="outline"
-              className="h-11"
-              disabled={loggingOut}
-              onClick={logout}
-            >
-              {loggingOut ? 'Saindo…' : 'Sair'}
-            </Button>
-          </nav>
-          <AdminDashboard expired={expired} />
-        </>
+        <AdminRoutes
+          email={user.email}
+          loggingOut={loggingOut}
+          logout={logout}
+          expired={expired}
+        />
       ) : (
-        <Routes>
-          <Route
-            path="/cadastro"
-            element={
-              <Card className="p-6">
-                <h2>Como você quer participar?</h2>
-                <div className="my-7 grid grid-cols-1 gap-5 sm:grid-cols-2 [&_a]:rounded-xl [&_a]:border [&_a]:p-6 [&_a]:text-xl [&_a]:font-bold [&_a]:transition-colors [&_a:hover]:bg-accent [&_span]:mt-3 [&_span]:block [&_span]:text-sm [&_span]:font-normal">
-                  <Link to="/cadastro/jovem">
-                    Sou jovem <span>Encontre novas oportunidades →</span>
-                  </Link>
-                  <Link to="/cadastro/empresa">
-                    Sou empresa <span>Conecte-se a novos talentos →</span>
-                  </Link>
-                </div>
-                <p>
-                  Já tem conta? <Link to="/login">Entrar</Link>
-                </p>
-              </Card>
-            }
-          />
-          <Route
-            path="/cadastro/jovem"
-            element={
-              <>
-                <div className="mb-4">
-                  <BackAction
-                    label="Voltar à escolha do tipo de conta"
-                    to="/cadastro"
-                  />
-                </div>
-                <DataForm
-                  key="youth"
-                  title="Cadastro do jovem"
-                  fields={[...youthFields, ...credentials]}
-                  terms
-                  action="Criar conta"
-                  onSubmit={registerYouth}
-                />
-              </>
-            }
-          />
-          <Route
-            path="/cadastro/empresa"
-            element={
-              <>
-                <div className="mb-4">
-                  <BackAction
-                    label="Voltar à escolha do tipo de conta"
-                    to="/cadastro"
-                  />
-                </div>
-                <DataForm
-                  key="company"
-                  title="Cadastro da empresa"
-                  fields={[...companyFields, ...credentials]}
-                  action="Criar conta da empresa"
-                  onSubmit={registerCompany}
-                />
-              </>
-            }
-          />
-          <Route
-            path="/login"
-            element={
-              <>
-                <DataForm
-                  key="login"
-                  title="Entrar na plataforma"
-                  fields={credentials}
-                  login
-                  action="Entrar"
-                  onSubmit={async (data) => {
-                    const result = await api('/auth/login', 'POST', data);
-                    setUser(result.user);
-                    setNotice('');
-                    navigate(
-                      result.user.role === 'ADMIN' ? '/inicio' : '/perfil',
-                      { replace: true },
-                    );
-                  }}
-                />
-                <p className="p-3 text-center [&_a]:underline [&_a]:underline-offset-4">
-                  Ainda não tem conta? <Link to="/cadastro">Criar conta</Link>
-                </p>
-              </>
-            }
-          />
-          <Route path="*" element={<Navigate to="/login" replace />} />
-        </Routes>
+        <PublicRoutes
+          loggedIn={(account) => {
+            setUser(account);
+            setNotice('');
+            navigate(account.role === 'ADMIN' ? '/inicio' : '/perfil', {
+              replace: true,
+            });
+          }}
+          registered={(message) => {
+            setNotice(message);
+            navigate('/login');
+          }}
+        />
       )}
 
       <footer className="pt-8 pb-2 text-center text-xs text-muted-foreground">
@@ -313,4 +145,3 @@ function App() {
     </main>
   );
 }
-export default App;
