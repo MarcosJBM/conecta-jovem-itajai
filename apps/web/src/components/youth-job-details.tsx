@@ -3,7 +3,7 @@ import { YouthJobApplication } from './youth-job-application';
 import { api, ApiError } from '../api';
 import type { PublicJob } from '../lib/job';
 import { Alert, AlertDescription } from './ui/alert';
-import { Button } from './ui/button';
+import { BackAction } from './back-action';
 import { Card } from './ui/card';
 
 const availabilityLabels = {
@@ -65,6 +65,7 @@ export function YouthJobDetails({
 
   return (
     <section className="space-y-5" aria-labelledby="job-details-heading">
+      <BackAction label="Voltar às vagas" onClick={back} />
       <h2
         ref={heading}
         tabIndex={-1}
@@ -73,9 +74,6 @@ export function YouthJobDetails({
       >
         {job?.title ?? 'Detalhes da vaga'}
       </h2>
-      <Button type="button" variant="outline" onClick={back}>
-        Voltar às vagas
-      </Button>
       {error && (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

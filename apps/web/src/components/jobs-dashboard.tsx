@@ -1,3 +1,4 @@
+import { BackAction } from './back-action';
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Link, useMatch, useNavigate } from 'react-router';
 import { FormProvider, useForm } from 'react-hook-form';
@@ -170,9 +171,9 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
   return (
     <div className="space-y-6">
       {!onJobPage && (
-        <>
+        <div className="flex flex-wrap items-center justify-between gap-3">
           <h2 className="text-2xl font-bold">Minhas vagas</h2>
-          <Card className="flex-row flex-wrap gap-2 p-5">
+          <div className="flex flex-wrap gap-2 sm:ml-auto">
             <Button asChild>
               <Link
                 to="/minhas-vagas/nova"
@@ -194,8 +195,8 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
             >
               Atualizar vagas
             </Button>
-          </Card>
-        </>
+          </div>
+        </div>
       )}
       {notice && (
         <Alert role="status">
@@ -291,8 +292,13 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
           </>
         ))}
       {panel && (
-        <Card className="gap-4 p-6">
-          <div className="flex flex-wrap items-center justify-between gap-3">
+        <>
+          <BackAction
+            label="Voltar às vagas"
+            to="/minhas-vagas"
+            onClick={() => clearErrors()}
+          />
+          <Card className="gap-4 p-6">
             <h3 className="text-xl font-semibold">
               {panel.mode === 'new'
                 ? 'Nova vaga'
@@ -300,106 +306,104 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
                   ? 'Editar vaga'
                   : 'Detalhes da vaga'}
             </h3>
-            <Button asChild variant="outline">
-              <Link to="/minhas-vagas" onClick={() => clearErrors()}>
-                Voltar às vagas
-              </Link>
-            </Button>
-          </div>
-          {!options || (panel.mode !== 'new' && !detail) ? (
-            !errors.root?.server && <p role="status">Carregando detalhes…</p>
-          ) : panel.mode === 'view' && detail ? (
-            <div className="space-y-4 break-words">
-              <h4 className="font-semibold">{detail.title}</h4>
-              <p>
-                {availability[detail.availability]} · Prazo:{' '}
-                {detail.deadline.split('-').reverse().join('/')}
-              </p>
-              <p>
-                {detail.city} / {detail.state} ·{' '}
-                {label(options.areas, detail.area)} ·{' '}
-                {label(options.contracts, detail.contract)} ·{' '}
-                {label(options.regimes, detail.regime)}
-              </p>
-              <h4 className="font-semibold">Descrição</h4>
-              <p className="whitespace-pre-wrap">{detail.description}</p>
-              <h4 className="font-semibold">Requisitos</h4>
-              <p className="whitespace-pre-wrap">{detail.requirements}</p>
-            </div>
-          ) : panel.mode === 'edit' && detail?.availability !== 'OPEN' ? (
-            <p>Esta vaga não está aberta para edição. Atualize a lista.</p>
-          ) : (
-            <FormProvider {...form}>
-              <form
-                noValidate
-                onSubmit={form.handleSubmit(save)}
-                aria-busy={isSubmitting}
-              >
-                <fieldset disabled={isSubmitting} className="min-w-0 space-y-5">
-                  <legend className="sr-only">Dados da vaga</legend>
-                  <FormInput
-                    name="title"
-                    label="Título da vaga"
-                    maxLength={150}
-                  />
-                  <FormTextarea
-                    name="description"
-                    label="Descrição da vaga"
-                    maxLength={5000}
-                  />
-                  <FormTextarea
-                    name="requirements"
-                    label="Requisitos"
-                    maxLength={5000}
-                  />
-                  <div className="grid gap-5 sm:grid-cols-2">
-                    <FormInput name="city" label="Cidade" maxLength={100} />
-                    <FormSelect
-                      name="state"
-                      label="UF"
-                      options={states.map((state) => ({
-                        value: state.code,
-                        label: `${state.code} — ${state.name}`,
-                      }))}
-                    />
-                    <FormSelect
-                      name="area"
-                      label="Área profissional"
-                      options={options.areas}
-                    />
-                    <FormSelect
-                      name="contract"
-                      label="Tipo de contratação"
-                      options={options.contracts}
-                    />
-                    <FormSelect
-                      name="regime"
-                      label="Regime de trabalho"
-                      options={options.regimes}
-                    />
+            {!options || (panel.mode !== 'new' && !detail) ? (
+              !errors.root?.server && <p role="status">Carregando detalhes…</p>
+            ) : panel.mode === 'view' && detail ? (
+              <div className="space-y-4 break-words">
+                <h4 className="font-semibold">{detail.title}</h4>
+                <p>
+                  {availability[detail.availability]} · Prazo:{' '}
+                  {detail.deadline.split('-').reverse().join('/')}
+                </p>
+                <p>
+                  {detail.city} / {detail.state} ·{' '}
+                  {label(options.areas, detail.area)} ·{' '}
+                  {label(options.contracts, detail.contract)} ·{' '}
+                  {label(options.regimes, detail.regime)}
+                </p>
+                <h4 className="font-semibold">Descrição</h4>
+                <p className="whitespace-pre-wrap">{detail.description}</p>
+                <h4 className="font-semibold">Requisitos</h4>
+                <p className="whitespace-pre-wrap">{detail.requirements}</p>
+              </div>
+            ) : panel.mode === 'edit' && detail?.availability !== 'OPEN' ? (
+              <p>Esta vaga não está aberta para edição. Atualize a lista.</p>
+            ) : (
+              <FormProvider {...form}>
+                <form
+                  noValidate
+                  onSubmit={form.handleSubmit(save)}
+                  aria-busy={isSubmitting}
+                >
+                  <fieldset
+                    disabled={isSubmitting}
+                    className="min-w-0 space-y-5"
+                  >
+                    <legend className="sr-only">Dados da vaga</legend>
                     <FormInput
-                      name="deadline"
-                      label="Prazo de candidatura"
-                      type="date"
-                      minDate={options.today}
+                      name="title"
+                      label="Título da vaga"
+                      maxLength={150}
                     />
-                  </div>
-                  <p className="text-sm text-muted-foreground">
-                    A vaga será publicada ao salvar. O prazo vale até o fim do
-                    dia informado, no horário de Brasília.
-                  </p>
-                  <Button type="submit" disabled={isSubmitting}>
-                    {isSubmitting
-                      ? 'Salvando…'
-                      : panel.mode === 'new'
-                        ? 'Criar e publicar vaga'
-                        : 'Salvar alterações'}
-                  </Button>
-                </fieldset>
-              </form>
-            </FormProvider>
-          )}
-        </Card>
+                    <FormTextarea
+                      name="description"
+                      label="Descrição da vaga"
+                      maxLength={5000}
+                    />
+                    <FormTextarea
+                      name="requirements"
+                      label="Requisitos"
+                      maxLength={5000}
+                    />
+                    <div className="grid gap-5 sm:grid-cols-2">
+                      <FormInput name="city" label="Cidade" maxLength={100} />
+                      <FormSelect
+                        name="state"
+                        label="UF"
+                        options={states.map((state) => ({
+                          value: state.code,
+                          label: `${state.code} — ${state.name}`,
+                        }))}
+                      />
+                      <FormSelect
+                        name="area"
+                        label="Área profissional"
+                        options={options.areas}
+                      />
+                      <FormSelect
+                        name="contract"
+                        label="Tipo de contratação"
+                        options={options.contracts}
+                      />
+                      <FormSelect
+                        name="regime"
+                        label="Regime de trabalho"
+                        options={options.regimes}
+                      />
+                      <FormInput
+                        name="deadline"
+                        label="Prazo de candidatura"
+                        type="date"
+                        minDate={options.today}
+                      />
+                    </div>
+                    <p className="text-sm text-muted-foreground">
+                      A vaga será publicada ao salvar. O prazo vale até o fim do
+                      dia informado, no horário de Brasília.
+                    </p>
+                    <Button type="submit" disabled={isSubmitting}>
+                      {isSubmitting
+                        ? 'Salvando…'
+                        : panel.mode === 'new'
+                          ? 'Criar e publicar vaga'
+                          : 'Salvar alterações'}
+                    </Button>
+                  </fieldset>
+                </form>
+              </FormProvider>
+            )}
+          </Card>
+        </>
       )}
     </div>
   );
