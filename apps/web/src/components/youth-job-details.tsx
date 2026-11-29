@@ -1,3 +1,4 @@
+import { ProfileAvatar } from './profile-avatar';
 import { useEffect, useRef, useState } from 'react';
 import { YouthJobApplication } from './youth-job-application';
 import { api, ApiError } from '../api';
@@ -86,7 +87,17 @@ export function YouthJobDetails({
           <dl className="grid gap-4 sm:grid-cols-2">
             <div>
               <dt className="font-semibold">Empresa</dt>
-              <dd>{job.companyName}</dd>
+              <dd className="flex items-center gap-2">
+                <ProfileAvatar
+                  name={job.companyName}
+                  src={
+                    job.hasCompanyLogo
+                      ? `/api/jobs/${job.id}/company-logo`
+                      : undefined
+                  }
+                />
+                {job.companyName}
+              </dd>
             </div>
             <div>
               <dt className="font-semibold">Local</dt>

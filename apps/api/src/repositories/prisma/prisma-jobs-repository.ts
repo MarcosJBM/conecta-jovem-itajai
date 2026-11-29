@@ -3,17 +3,28 @@ import type { JobData, PublicJob } from '../../domain/job.js';
 import { brazilianDate } from '../../domain/job.js';
 import type { Pagination } from '../../domain/types/pagination.js';
 import { getDatabaseClient } from '../../libs/prisma.js';
-const publicCompany = { select: { tradeName: true, legalName: true } } as const;
+const publicCompany = {
+  select: {
+    tradeName: true,
+    legalName: true,
+    user: { select: { avatar: { select: { userId: true } } } },
+  },
+} as const;
 
 function withPublicCompanyName({
   company,
   ...job
 }: Omit<PublicJob, 'companyName'> & {
-  company: { tradeName: string | null; legalName: string | null };
+  company: {
+    tradeName: string | null;
+    legalName: string | null;
+    user: { avatar: { userId: string } | null };
+  };
 }): PublicJob {
   return {
     ...job,
     companyName: company.tradeName || company.legalName || 'Empresa',
+    hasCompanyLogo: Boolean(company.user.avatar),
   };
 }
 

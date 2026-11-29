@@ -1,3 +1,6 @@
+import { getDatabaseClient } from '../../../libs/prisma.js';
+import { sendAvatar } from '../users/avatar-routes.js';
+import { ForbiddenError } from '../../../use-cases/errors/forbidden-error.js';
 import { Router } from 'express';
 import { z } from 'zod';
 import {
@@ -28,6 +31,24 @@ publicJobsRoutes.get('/', async (request, response) => {
       pageSize,
     }),
   );
+});
+
+publicJobsRoutes.get('/:id/company-logo', async (request, response) => {
+  if (request.auth?.role !== 'YOUTH') throw new ForbiddenError();
+  const { id } = idSchema.parse(request.params);
+  const job = await getDatabaseClient().job.findUnique({
+    where: { id },
+    select: {
+      company: {
+        select: {
+          user: {
+            select: { avatar: { select: { mediaType: true, content: true } } },
+          },
+        },
+      },
+    },
+  });
+  sendAvatar(response, job?.company.user.avatar);
 });
 
 publicJobsRoutes.get('/:id', async (request, response) => {

@@ -37,5 +37,8 @@ export function jobValues(job: Job): JobValues {
   ) as JobValues;
 }
 
-export type PublicJob = Omit<Job, 'status'> & { companyName: string };
+export type PublicJob = Omit<Job, 'status'> & {
+  companyName: string;
+  hasCompanyLogo?: boolean;
+};
 export type PublicJobSummary = Omit<PublicJob, 'requirements' | 'availability'>;
