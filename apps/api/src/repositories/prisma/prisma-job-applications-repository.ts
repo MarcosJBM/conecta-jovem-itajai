@@ -12,6 +12,13 @@ import type {
 } from '../job-applications-repository.js';
 import { findResumeByUser } from './prisma-resumes-repository.js';
 
+function finalDecisions(userId: string) {
+  return {
+    application: { youthProfile: { userId } },
+    newStatus: { in: ['APPROVED', 'REJECTED'] as ApplicationStatus[] },
+  };
+}
+
 const receipt = { id: true, submittedAt: true } as const;
 
 export class PrismaJobApplicationsRepository
@@ -43,7 +50,7 @@ export class PrismaJobApplicationsRepository
       newStatus: true,
     } as const;
     const orderBy = [{ changedAt: 'desc' }, { id: 'asc' }] as const;
-    const [items, total, notifications] = await this.prisma.$transaction(
+    const [items, total] = await this.prisma.$transaction(
       [
         this.prisma.jobApplication.findMany({
           where,
@@ -63,15 +70,6 @@ export class PrismaJobApplicationsRepository
           take: pageSize,
         }),
         this.prisma.jobApplication.count({ where }),
-        this.prisma.jobApplicationStatusChange.findMany({
-          where: { application: where },
-          select: {
-            ...event,
-            application: { select: { job: { select: { title: true } } } },
-          },
-          orderBy: [...orderBy],
-          take: 10,
-        }),
       ],
       { isolationLevel: 'RepeatableRead' },
     );
@@ -83,11 +81,49 @@ export class PrismaJobApplicationsRepository
           job.company.tradeName || job.company.legalName || 'Empresa',
       })),
       total,
-      notifications: notifications.map(({ application, ...event }) => ({
-        ...event,
+    };
+  }
+
+  async findNotifications(userId: string, { page, pageSize }: Pagination) {
+    const where = finalDecisions(userId);
+    const [items, total, unread] = await this.prisma.$transaction(
+      [
+        this.prisma.jobApplicationStatusChange.findMany({
+          where,
+          select: {
+            id: true,
+            changedAt: true,
+            newStatus: true,
+            readAt: true,
+            application: { select: { job: { select: { title: true } } } },
+          },
+          orderBy: [{ changedAt: 'desc' }, { id: 'asc' }],
+          skip: (page - 1) * pageSize,
+          take: pageSize,
+        }),
+        this.prisma.jobApplicationStatusChange.count({ where }),
+        this.prisma.jobApplicationStatusChange.count({
+          where: { ...where, readAt: null },
+        }),
+      ],
+      { isolationLevel: 'RepeatableRead' },
+    );
+    return {
+      items: items.map(({ application, ...item }) => ({
+        ...item,
         jobTitle: application.job.title,
       })),
+      unread,
+      page,
+      totalPages: Math.ceil(total / pageSize),
     };
+  }
+
+  async markNotificationsRead(userId: string, id?: string) {
+    await this.prisma.jobApplicationStatusChange.updateMany({
+      where: { ...finalDecisions(userId), ...(id ? { id } : {}), readAt: null },
+      data: { readAt: new Date() },
+    });
   }
 
   async findCompanyApplications(

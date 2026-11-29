@@ -111,6 +111,7 @@ function App() {
               logout={logout}
               loggingOut={loggingOut}
               notice={noticeBanner}
+              expired={expired}
             />
           }
         >

@@ -244,6 +244,7 @@ model JobApplicationStatusChange {
   previousStatus JobApplicationStatus @map("previous_status")
   newStatus      JobApplicationStatus @map("new_status")
   changedAt      DateTime             @default(now()) @map("changed_at") @db.Timestamptz(3)
+  readAt         DateTime?            @map("read_at") @db.Timestamptz(3)
 
   @@index([applicationId, changedAt])
   @@index([companyId])
