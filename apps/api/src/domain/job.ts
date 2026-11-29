@@ -32,7 +32,7 @@ export interface Job extends JobData {
   createdAt: Date;
   updatedAt: Date;
 }
-export type PublicJob = Job & { companyName: string };
+export type PublicJob = Job & { companyName: string; hasCompanyLogo?: boolean };
 
 export const jobOptions = {
   contracts: jobContracts.map((value, index) => ({
@@ -97,6 +97,7 @@ export function presentPublicJob({
   contract,
   regime,
   companyName,
+  hasCompanyLogo,
   deadline,
 }: PublicJob) {
   return {
@@ -109,6 +110,7 @@ export function presentPublicJob({
     contract,
     regime,
     companyName,
+    ...(hasCompanyLogo ? { hasCompanyLogo } : {}),
     deadline: deadline.toISOString().slice(0, 10),
   };
 }

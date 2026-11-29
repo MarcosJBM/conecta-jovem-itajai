@@ -1,3 +1,4 @@
+import { ProfileAvatarEditor } from './profile-avatar-editor';
 import { Link } from 'react-router';
 import { formatBrazilianField } from '../lib/brazilian-data';
 import { Button } from '@/components/ui/button';
@@ -80,6 +81,11 @@ export function CompanyDashboard({
 
   return (
     <div className="space-y-6">
+      <ProfileAvatarEditor
+        company
+        name={String(company.tradeName || company.legalName || 'Empresa')}
+        expired={expired}
+      />
       <Card className="gap-4 p-6">
         <h1 className="text-2xl font-semibold">Perfil da empresa</h1>
         <dl className="grid min-w-0 gap-4 sm:grid-cols-2">

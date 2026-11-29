@@ -13,6 +13,7 @@ import {
 } from '@brazilian-utils/brazilian-utils';
 
 export const states = getStates();
+
 export function formatBrazilianField(name: string, value: string) {
   if (name === 'cpf') return formatCpf(value);
   if (name === 'postalCode') return formatCep(value);

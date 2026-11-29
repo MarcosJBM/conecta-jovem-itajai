@@ -7,11 +7,18 @@ import tseslint from 'typescript-eslint';
 
 export default defineConfig(
   { ignores: ['dist/**', 'coverage/**', 'node_modules/**', '*.tsbuildinfo'] },
+  {
+    languageOptions: {
+      parserOptions: { tsconfigRootDir: import.meta.dirname },
+    },
+  },
   eslint.configs.recommended,
   tseslint.configs.recommended,
   {
     files: ['**/*.{ts,tsx}'],
-    languageOptions: { globals: { ...globals.browser, ...globals.node } },
+    languageOptions: {
+      globals: { ...globals.browser, ...globals.node },
+    },
     rules: {
       '@typescript-eslint/no-unused-vars': [
         'error',

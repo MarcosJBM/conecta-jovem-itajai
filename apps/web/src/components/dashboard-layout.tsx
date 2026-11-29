@@ -1,7 +1,7 @@
 import { NotificationBell } from './notification-bell';
 import { useId, useRef, useState } from 'react';
 import type { ReactNode } from 'react';
-import { Link, NavLink, Outlet } from 'react-router';
+import { Link, NavLink, Outlet, useMatch } from 'react-router';
 import {
   Briefcase,
   ClipboardList,
@@ -39,6 +39,7 @@ export function DashboardLayout({
   expired: () => void;
 }) {
   const youth = role === 'YOUTH';
+  const profile = useMatch('/perfil');
   const links = youth ? youthLinks : companyLinks;
   const [menuOpen, setMenuOpen] = useState(false);
   const menuId = useId();
@@ -150,7 +151,7 @@ export function DashboardLayout({
         tabIndex={-1}
         className="mx-auto w-full min-w-0 max-w-5xl px-5 py-6 md:px-8 md:py-10"
       >
-        {youth && (
+        {youth && profile && (
           <div className="mb-4 flex justify-end">
             <NotificationBell expired={expired} />
           </div>

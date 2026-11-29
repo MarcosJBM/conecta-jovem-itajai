@@ -18,14 +18,17 @@ import { Card } from './ui/card';
 import { Alert, AlertDescription } from './ui/alert';
 
 type Panel = { mode: 'new' | 'view' | 'edit'; id?: string };
+
 export function JobsDashboard({ expired }: { expired: () => void }) {
   const form = useForm<JobValues>({ defaultValues: emptyJob });
+
   const {
     reset,
     setError,
     clearErrors,
     formState: { errors, isSubmitting },
   } = form;
+
   const [list, setList] = useState<{
     items: Job[];
     total: number;
@@ -52,7 +55,9 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
   const [version, setVersion] = useState(0);
   const [loading, setLoading] = useState(true);
   const [notice, setNotice] = useState('');
+
   const lock = useRef(false);
+
   useEffect(() => {
     let active = true;
     setLoading(true);
@@ -86,6 +91,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
       active = false;
     };
   }, [page, version, expired, setError, onJobPage]);
+
   useEffect(() => {
     let active = true;
     setDetail(null);
@@ -113,6 +119,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
       active = false;
     };
   }, [panel, reset, setError, expired]);
+
   async function save(values: JobValues) {
     if (lock.current || !panel) return;
     lock.current = true;
@@ -309,7 +316,7 @@ export function JobsDashboard({ expired }: { expired: () => void }) {
             {!options || (panel.mode !== 'new' && !detail) ? (
               !errors.root?.server && <p role="status">Carregando detalhes…</p>
             ) : panel.mode === 'view' && detail ? (
-              <div className="space-y-4 break-words">
+              <div className="space-y-4 wrap-break-word">
                 <h4 className="font-semibold">{detail.title}</h4>
                 <p>
                   {availability[detail.availability]} · Prazo:{' '}
