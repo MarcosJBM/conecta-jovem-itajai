@@ -1,3 +1,4 @@
+import { avatarRoutes } from './http/controllers/users/avatar-routes.js';
 import express from 'express';
 import { companyStatusRoutes } from './http/controllers/companies/status-routes.js';
 import { authRoutes } from './http/controllers/auth/routes.js';
@@ -36,6 +37,7 @@ export function createApp(
 
   app.use(express.json({ limit: '256kb' }));
   app.use('/auth', authRoutes);
+  app.use('/profile/avatar', avatarRoutes);
 
   app.get('/health', (_request, response) => {
     response.status(200).json({ status: 'ok' });

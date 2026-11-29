@@ -19,6 +19,7 @@ model User {
   passwordHash        String              @map("password_hash") @db.VarChar(255)
   role                UserRole
   sessions            Session[]
+  avatar              ProfileAvatar?
   youthProfile        YouthProfile?
   companyProfile      CompanyProfile?
   reviewedValidations CompanyValidation[] @relation("ValidationReviewer")
@@ -256,4 +257,13 @@ model JobApplicationNotification {
   statusChange   JobApplicationStatusChange @relation(fields: [statusChangeId], references: [id], onDelete: Cascade)
 
   @@map("job_application_notifications")
+}
+
+model ProfileAvatar {
+  userId    String @id @map("user_id") @db.Uuid
+  user      User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+  mediaType String @map("media_type") @db.VarChar(32)
+  content   Bytes
+
+  @@map("profile_avatars")
 }

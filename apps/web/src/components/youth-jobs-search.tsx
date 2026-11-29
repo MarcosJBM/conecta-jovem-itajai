@@ -1,3 +1,4 @@
+import { ProfileAvatar } from './profile-avatar';
 import { YouthJobApplication } from './youth-job-application';
 import {
   Link,
@@ -240,9 +241,19 @@ export function YouthJobsSearch({ expired }: { expired: () => void }) {
                 className="min-w-0 space-y-2 p-5 wrap-anywhere"
               >
                 <h3 className="text-lg font-semibold">{job.title}</h3>
-                <p>
-                  {job.companyName} · {job.city}/{job.state}
-                </p>
+                <div className="flex items-center gap-2">
+                  <ProfileAvatar
+                    name={job.companyName}
+                    src={
+                      job.hasCompanyLogo
+                        ? `/api/jobs/${job.id}/company-logo`
+                        : undefined
+                    }
+                  />
+                  <p>
+                    {job.companyName} · {job.city}/{job.state}
+                  </p>
+                </div>
                 <p>
                   {[job.area, job.contract, job.regime]
                     .map((value) => labels.get(value))

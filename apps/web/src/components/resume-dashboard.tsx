@@ -1,3 +1,4 @@
+import { ProfileAvatarEditor } from './profile-avatar-editor';
 import { ResumePreview } from './resume-preview';
 import { useEffect, useRef, useState } from 'react';
 import {
@@ -151,6 +152,17 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
         </Button>
       ) : (
         <>
+          <ProfileAvatarEditor
+            name={
+              [
+                saved.resume.personalDetails.firstName,
+                saved.resume.personalDetails.lastName,
+              ]
+                .filter(Boolean)
+                .join(' ') || 'Jovem'
+            }
+            expired={expired}
+          />
           <Card className="gap-3 p-6">
             <h2
               id="resume-heading"

@@ -8,16 +8,19 @@ export class ApiError extends Error {
   }
 }
 export async function api(path: string, method = 'GET', body?: unknown) {
+  const binary = body instanceof Blob;
   let response: Response;
   try {
     response = await fetch(`/api${path}`, {
       method,
       credentials: 'same-origin',
       headers: {
-        'Content-Type': 'application/json',
+        'Content-Type': binary ? body.type : 'application/json',
         'X-Requested-With': 'Conecta',
       },
-      ...(body === undefined ? {} : { body: JSON.stringify(body) }),
+      ...(body === undefined
+        ? {}
+        : { body: binary ? body : JSON.stringify(body) }),
     });
   } catch {
     throw new ApiError(
