@@ -54,7 +54,7 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
     reset,
     setError,
     clearErrors,
-    formState: { errors, isSubmitting },
+    formState: { errors, isSubmitting, isDirty },
   } = form;
   useEffect(() => {
     let active = true;
@@ -113,6 +113,7 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
         })),
       });
       setSaved(data);
+      reset(values);
       setNotice('Currículo salvo com sucesso.');
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) expired();
@@ -163,16 +164,9 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
             }
             expired={expired}
           />
-          <Card className="gap-3 p-6">
-            <h2
-              id="resume-heading"
-              tabIndex={-1}
-              className="text-2xl font-semibold"
-            >
-              Meu currículo
-            </h2>
-            <p>Conte suas habilidades. Formação e experiência são opcionais.</p>
-            <p role="status">
+          <div className="space-y-1">
+            <h1 className="text-2xl font-semibold">Meu currículo</h1>
+            <p role="status" className="text-sm text-muted-foreground">
               {saved.completeness.complete
                 ? 'Currículo completo'
                 : 'Currículo incompleto'}
@@ -180,11 +174,11 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
             {!saved.completeness.complete && (
               <p className="text-sm">
                 {saved.completeness.missingFields.includes('skills')
-                  ? 'Adicione ao menos uma habilidade. Você também pode salvar e continuar depois.'
+                  ? 'Salve pelo menos uma habilidade para se candidatar.'
                   : 'Existem dados cadastrais pendentes. Entre em contato com a equipe.'}
               </p>
             )}
-          </Card>
+          </div>
           <FormProvider {...form}>
             <form
               noValidate
@@ -194,7 +188,12 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
               <fieldset disabled={isSubmitting} className="min-w-0 space-y-6">
                 <legend className="sr-only">Editar currículo</legend>
                 <Card className="gap-4 p-6">
-                  <h3 className="text-xl font-semibold">Habilidades</h3>
+                  <h2 className="text-xl font-semibold">Habilidades</h2>
+                  {isDirty && (
+                    <p role="status" className="text-sm text-muted-foreground">
+                      Clique em Salvar currículo para gravar suas alterações.
+                    </p>
+                  )}
                   {skills.fields.map((field, i) => (
                     <div
                       key={field.id}
@@ -229,7 +228,7 @@ export function ResumeDashboard({ expired }: { expired: () => void }) {
                   </Button>
                 </Card>
                 <Card className="gap-4 p-6">
-                  <h3 className="text-xl font-semibold">Formação (opcional)</h3>
+                  <h2 className="text-xl font-semibold">Formação (opcional)</h2>
                   <p>Você pode deixar esta seção vazia.</p>
                   {educations.fields.map((field, i) => (
                     <section

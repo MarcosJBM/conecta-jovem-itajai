@@ -19,26 +19,24 @@ export function ProfileAvatarEditor({
 }) {
   const input = useRef<HTMLInputElement>(null);
   const [version, setVersion] = useState(0);
-  const [hasImage, setHasImage] = useState(false);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState('');
   const [notice, setNotice] = useState('');
   const label = company ? 'logo' : 'foto do perfil';
 
-  async function save(file?: File) {
+  async function save(file: File) {
     if (saving) return;
     setError('');
     setNotice('');
-    if (file && (!types.includes(file.type) || file.size > 2_000_000)) {
+    if (!types.includes(file.type) || file.size > 2_000_000) {
       setError('Selecione uma imagem JPEG, PNG ou WebP de até 2 MB.');
       return;
     }
     setSaving(true);
     try {
-      await api(path, file ? 'PUT' : 'DELETE', file);
-      setHasImage(Boolean(file));
+      await api(path, 'PUT', file);
       setVersion((current) => current + 1);
-      setNotice(file ? 'Imagem salva.' : 'Imagem removida.');
+      setNotice('Imagem salva.');
     } catch (error) {
       if (error instanceof ApiError && error.status === 401) expired();
       else
@@ -53,14 +51,13 @@ export function ProfileAvatarEditor({
   }
 
   return (
-    <div className="space-y-2">
-      <div className="flex flex-wrap items-center gap-3">
+    <div className="space-y-2 text-center">
+      <div className="flex justify-center">
         <div className="group relative">
           <ProfileAvatar
             name={name}
             src={`/api${path}?v=${version}`}
-            className="size-24 border text-2xl"
-            onImageState={setHasImage}
+            className="size-36 border text-2xl"
           />
           <Button
             type="button"
@@ -84,17 +81,6 @@ export function ProfileAvatarEditor({
             }}
           />
         </div>
-        {hasImage && (
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            disabled={saving}
-            onClick={() => void save()}
-          >
-            Remover {label}
-          </Button>
-        )}
       </div>
       {saving && (
         <p role="status" className="text-sm">

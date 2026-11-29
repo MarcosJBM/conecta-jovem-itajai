@@ -37,9 +37,7 @@ it('opens the file chooser, rejects files over 2 MB and saves the next valid sel
   await user.upload(input, image);
   expect(await screen.findByText('Imagem salva.')).toBeTruthy();
   expect(api).toHaveBeenCalledWith('/profile/avatar', 'PUT', image);
-  await user.click(
-    screen.getByRole('button', { name: 'Remover foto do perfil' }),
-  );
-  expect(await screen.findByText('Imagem removida.')).toBeTruthy();
-  expect(api).toHaveBeenLastCalledWith('/profile/avatar', 'DELETE', undefined);
+  expect(
+    screen.queryByRole('button', { name: 'Remover foto do perfil' }),
+  ).toBeNull();
 });

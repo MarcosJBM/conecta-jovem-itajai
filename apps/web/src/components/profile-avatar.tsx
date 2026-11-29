@@ -5,12 +5,10 @@ export function ProfileAvatar({
   name,
   src,
   className,
-  onImageState,
 }: {
   name: string;
   src?: string;
   className?: string;
-  onImageState?: (loaded: boolean) => void;
 }) {
   const [failedSource, setFailedSource] = useState<string>();
   const initials = name
@@ -33,11 +31,7 @@ export function ProfileAvatar({
           src={src}
           alt=""
           className="size-full object-cover"
-          onLoad={() => onImageState?.(true)}
-          onError={() => {
-            setFailedSource(src);
-            onImageState?.(false);
-          }}
+          onError={() => setFailedSource(src)}
         />
       ) : (
         initials || '—'
