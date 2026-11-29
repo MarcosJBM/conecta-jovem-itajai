@@ -7,6 +7,7 @@ export class ApiError extends Error {
     super(message);
   }
 }
+
 export async function api(path: string, method = 'GET', body?: unknown) {
   const binary = body instanceof Blob;
   let response: Response;
