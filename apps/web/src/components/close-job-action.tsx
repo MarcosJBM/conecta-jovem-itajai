@@ -36,7 +36,12 @@ export function CloseJobAction({
         }
       })}
     >
-      <Button type="submit" variant="outline" disabled={isSubmitting}>
+      <Button
+        type="submit"
+        variant="outline"
+        disabled={isSubmitting}
+        className="hover:border-destructive hover:bg-destructive hover:text-destructive-foreground"
+      >
         {isSubmitting ? 'Encerrando…' : 'Encerrar vaga'}
       </Button>
       {errors.root?.server && (

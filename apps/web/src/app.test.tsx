@@ -9,6 +9,9 @@ vi.mock('./api', async (importOriginal) => ({
   ...(await importOriginal<typeof import('./api')>()),
   api: vi.fn(),
 }));
+vi.mock('./components/notification-bell', () => ({
+  NotificationBell: () => null,
+}));
 vi.mock('./components/resume-dashboard', () => ({
   ResumeDashboard: () => <h1>Meu currículo</h1>,
 }));
@@ -143,7 +146,7 @@ it('restores the URL, page and filters on browser Back from details', async () =
   );
 });
 
-it('opens the youth applications with a notification and the status history', async () => {
+it('opens the youth applications with the status history', async () => {
   const user = userEvent.setup();
   const event = {
     id: 'event-id',
@@ -168,7 +171,6 @@ it('opens the youth applications with a notification and the status history', as
           statusHistory: [event],
         },
       ],
-      notifications: [{ ...event, jobTitle: 'Aprendiz' }],
     });
   render(
     <MemoryRouter initialEntries={['/perfil']}>
@@ -178,10 +180,78 @@ it('opens the youth applications with a notification and the status history', as
   await user.click(
     await screen.findByRole('link', { name: 'Minhas candidaturas' }),
   );
-  expect(await screen.findByText('Aprendiz · Em análise')).toBeTruthy();
-  expect(screen.getByText('Empresa local · Em análise')).toBeTruthy();
+  expect(await screen.findByText('Em análise')).toBeTruthy();
+  expect(screen.getByText('Empresa local')).toBeTruthy();
   const summary = screen.getByText('Histórico de status');
   await user.click(summary);
   expect(summary.parentElement?.hasAttribute('open')).toBe(true);
   expect(screen.getByText('De Recebida para Em análise')).toBeTruthy();
+});
+
+it('opens the company profile and keeps vacancy management on its own page', async () => {
+  const user = userEvent.setup();
+  const company = {
+    id: 'company-id',
+    legalName: 'Empresa local',
+    validation: { status: 'APPROVED' },
+  };
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/auth/me')
+      return {
+        user: { id: 'user-id', role: 'COMPANY', email: 'empresa@example.com' },
+      };
+    if (path === '/companies/me') return { company };
+    if (path.endsWith('/options'))
+      return { options: { areas: [], contracts: [], regimes: [] } };
+    return { items: [], total: 0, totalPages: 0 };
+  });
+  render(
+    <MemoryRouter initialEntries={['/inicio']}>
+      <App />
+    </MemoryRouter>,
+  );
+  expect(
+    await screen.findByRole('heading', { name: 'Perfil da empresa' }),
+  ).toBeTruthy();
+  expect(screen.getByText('Empresa local')).toBeTruthy();
+  expect(screen.queryByText('Cadastro aprovado')).toBeNull();
+  expect(screen.queryByRole('link', { name: 'Criar vaga' })).toBeNull();
+  await user.click(screen.getByRole('link', { name: 'Minhas vagas' }));
+  expect(await screen.findByRole('link', { name: 'Criar vaga' })).toBeTruthy();
+  expect(
+    screen.queryByRole('heading', { name: 'Perfil da empresa' }),
+  ).toBeNull();
+  await user.click(screen.getByRole('button', { name: 'Sair' }));
+  expect(
+    await screen.findByRole('heading', { name: 'Entrar na plataforma' }),
+  ).toBeTruthy();
+  expect(screen.queryByText('Você saiu da sua conta.')).toBeNull();
+});
+
+it('keeps validation status visible for a pending company and gates vacancy management', async () => {
+  const user = userEvent.setup();
+  vi.mocked(api).mockImplementation(async (path) => {
+    if (path === '/auth/me')
+      return {
+        user: { id: 'user-id', role: 'COMPANY', email: 'empresa@example.com' },
+      };
+    return { company: { id: 'company-id', validation: { status: 'PENDING' } } };
+  });
+  render(
+    <MemoryRouter initialEntries={['/minhas-vagas']}>
+      <App />
+    </MemoryRouter>,
+  );
+  await user.click(
+    await screen.findByRole('link', { name: 'Acompanhar cadastro' }),
+  );
+  expect(
+    await screen.findByRole('heading', { name: 'Aguardando validação' }),
+  ).toBeTruthy();
+  expect(screen.queryByRole('link', { name: 'Criar vaga' })).toBeNull();
+  expect(
+    vi
+      .mocked(api)
+      .mock.calls.every(([path]) => !path.startsWith('/companies/me/jobs')),
+  ).toBe(true);
 });

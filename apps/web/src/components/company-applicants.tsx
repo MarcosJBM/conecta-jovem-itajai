@@ -1,3 +1,4 @@
+import { BackAction } from './back-action';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import type { ResumeResult } from '../lib/resume';
@@ -67,29 +68,24 @@ export function CompanyApplicants({
 
   return (
     <section aria-labelledby="company-applicants-heading" className="space-y-5">
-      <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2
-          id="company-applicants-heading"
-          className="min-w-0 text-xl font-semibold wrap-anywhere"
-        >
-          Candidaturas para {job.title}
-        </h2>
-        <Button
-          type="button"
-          variant="outline"
-          onClick={() => {
-            if (!selected) {
-              back();
-              return;
-            }
-            setSelected(null);
-            setDetail(null);
-            setError('');
-          }}
-        >
-          {selected ? 'Voltar às candidaturas' : 'Voltar às vagas'}
-        </Button>
-      </div>
+      <BackAction
+        label={selected ? 'Voltar às candidaturas' : 'Voltar às vagas'}
+        onClick={() => {
+          if (!selected) {
+            back();
+            return;
+          }
+          setSelected(null);
+          setDetail(null);
+          setError('');
+        }}
+      />
+      <h2
+        id="company-applicants-heading"
+        className="min-w-0 text-xl font-semibold wrap-anywhere"
+      >
+        Candidaturas para {job.title}
+      </h2>
       {error ? (
         <Alert variant="destructive">
           <AlertDescription>{error}</AlertDescription>

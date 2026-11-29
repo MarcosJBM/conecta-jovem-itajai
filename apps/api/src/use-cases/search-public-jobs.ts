@@ -1,3 +1,4 @@
+import type { PrismaJobApplicationsRepository } from '../repositories/prisma/prisma-job-applications-repository.js';
 import type {
   JobsRepository,
   JobSearchFilters,
@@ -10,6 +11,10 @@ import type { AuthUser } from '../domain/types/auth.js';
 export class SearchPublicJobsUseCase {
   constructor(
     private jobs: JobsRepository,
+    private applications: Pick<
+      PrismaJobApplicationsRepository,
+      'findAppliedJobIds'
+    >,
     private clock = () => new Date(),
   ) {}
   async execute(
@@ -21,8 +26,17 @@ export class SearchPublicJobsUseCase {
     validatePagination(pagination);
     const now = this.clock();
     const result = await this.jobs.findPublicMany(filters, pagination, now);
+    const applied = new Set(
+      await this.applications.findAppliedJobIds(
+        user.id,
+        result.items.map(({ id }) => id),
+      ),
+    );
     return {
-      items: result.items.map(presentPublicJob),
+      items: result.items.map((job) => ({
+        ...presentPublicJob(job),
+        applied: applied.has(job.id),
+      })),
       options: jobOptions,
       total: result.total,
       ...pagination,

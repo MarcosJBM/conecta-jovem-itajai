@@ -1,16 +1,14 @@
+import { ApplicationStatusChip } from './application-status-chip';
+import {
+  applicationStatusLabels as statusLabels,
+  type ApplicationStatus as Status,
+} from '../lib/application-status';
 import { useEffect, useState } from 'react';
 import { api, ApiError } from '../api';
 import { Pagination } from './pagination';
 import { Alert, AlertDescription } from './ui/alert';
 import { Card } from './ui/card';
 
-const statusLabels = {
-  RECEIVED: 'Recebida',
-  IN_REVIEW: 'Em análise',
-  APPROVED: 'Aprovada',
-  REJECTED: 'Reprovada',
-};
-type Status = keyof typeof statusLabels;
 type Change = {
   id: string;
   changedAt: string;
@@ -28,7 +26,6 @@ type ApplicationsPage = {
     status: Status;
     statusHistory: Change[];
   }[];
-  notifications: (Change & { jobTitle: string })[];
 };
 const dateFormat = new Intl.DateTimeFormat('pt-BR', {
   dateStyle: 'short',
@@ -77,25 +74,6 @@ export function YouthApplications({ expired }: { expired: () => void }) {
         </Alert>
       ) : result ? (
         <>
-          <Card className="gap-3 p-5">
-            <h2 className="text-lg font-semibold">Notificações recentes</h2>
-            {result.notifications.length ? (
-              <ul className="space-y-3">
-                {result.notifications.map((event) => (
-                  <li key={event.id} className="min-w-0 break-words">
-                    <p>
-                      {event.jobTitle} · {statusLabels[event.newStatus]}
-                    </p>
-                    <span className="text-sm text-muted-foreground">
-                      <EventTime value={event.changedAt} />
-                    </span>
-                  </li>
-                ))}
-              </ul>
-            ) : (
-              <p>Nenhuma atualização de status até o momento.</p>
-            )}
-          </Card>
           {result.page !== page ? (
             <p role="status">Carregando candidaturas…</p>
           ) : (
@@ -112,10 +90,10 @@ export function YouthApplications({ expired }: { expired: () => void }) {
                   <h2 className="text-lg font-semibold">
                     {application.jobTitle}
                   </h2>
-                  <p>
-                    {application.companyName} ·{' '}
-                    {statusLabels[application.status]}
-                  </p>
+                  <div className="flex flex-wrap items-center gap-2">
+                    <p>{application.companyName}</p>
+                    <ApplicationStatusChip status={application.status} />
+                  </div>
                   <p className="text-sm text-muted-foreground">
                     Enviada em <EventTime value={application.submittedAt} />
                   </p>
